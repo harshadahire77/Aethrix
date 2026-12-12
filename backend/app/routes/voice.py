@@ -514,12 +514,14 @@ async def voice_socket(websocket: WebSocket):
                     # Process transcript using Evon.
                     # Deliver report and Timbre audio.
 
-                    await process_turn(
-                        websocket=websocket,
-                        session=session,
-                        client=client,
-                        text=transcript,
-                        notify_processing=False,
+                   await process_turn(
+                   websocket=websocket,
+                    session=session,
+                     client=client,
+                    text=transcript,
+                    clerk_user_id=authentication.user.user_id,
+    notify_processing=False,
+
                     )
 
                 # ==============================
@@ -565,12 +567,13 @@ async def voice_socket(websocket: WebSocket):
                         )
                         continue
 
-                    await process_turn(
-                        websocket=websocket,
-                        session=session,
-                        client=client,
-                        text=text,
-                    )
+                   await process_turn(
+                    websocket=websocket,
+                  session=session,
+                   client=client,
+                    text=text,
+                  clerk_user_id=authentication.user.user_id,
+)
 
                 # ==============================
                 # UNSUPPORTED ACTION
