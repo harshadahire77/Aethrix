@@ -1,13 +1,14 @@
-import os
 from functools import lru_cache
 
 from supabase import Client, create_client
 
+from app.config import settings
+
 
 @lru_cache
 def get_supabase_client() -> Client:
-    url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    url = settings.supabase_url
+    key = settings.supabase_service_role_key.get_secret_value()
 
     if not url or not key:
         raise RuntimeError(
@@ -15,4 +16,3 @@ def get_supabase_client() -> Client:
         )
 
     return create_client(url, key)
-
