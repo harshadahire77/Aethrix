@@ -1,0 +1,69 @@
+
+/* AETHRIX — CINEMATIC HERO ANIMATION */
+
+.ax-site .ax-growth-art {
+  aspect-ratio: 716 / 534;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: #203b2b;
+}
+
+/* VIDEO AND FALLBACK IMAGE */
+
+.ax-site .ax-growth-media {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+}
+
+.ax-site .ax-growth-video {
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* FLOATING INFORMATION CARDS */
+
+.ax-site .ax-growth-art .ax-art-card,
+.ax-site .ax-growth-art .ax-art-caption {
+  z-index: 3;
+}
+
+/* MOBILE RESPONSIVE DESIGN */
+
+@media (max-width: 480px) {
+
+  .ax-site .ax-growth-art .ax-art-caption {
+    top: 10px;
+    right: 10px;
+  }
+
+  .ax-site .ax-growth-art .ax-art-card {
+    padding: 9px;
+    gap: 8px;
+  }
+
+}
+
+/* REDUCED MOTION ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ax-site .ax-growth-video {
+    display: none;
+  }
+
+}
+
+.ax-site.ax-no-motion .ax-growth-video {
+  display: none;
+}

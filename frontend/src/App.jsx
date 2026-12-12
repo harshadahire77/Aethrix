@@ -1,122 +1,478 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+import { lazy, Suspense } from 'react';
 
+import {
+  Routes,
+  Route,
+  Navigate,
+  Link,
+  useLocation
+} from 'react-router-dom';
+
+import { useAuth } from '@clerk/react';
+
+import {
+  Sprout,
+  LoaderCircle,
+  ArrowLeft,
+  Home
+} from 'lucide-react';
+
+import ProtectedRoute from './routes/ProtectedRoute.jsx';
+
+import './App.css';
+
+
+// ==========================================
+// PUBLIC PAGES
+// ==========================================
+
+const Landing = lazy(() =>
+  import('./pages/public/Landing.jsx')
+);
+
+const About = lazy(() =>
+  import('./pages/public/About.jsx')
+);
+
+const Privacy = lazy(() =>
+  import('./pages/public/Privacy.jsx')
+);
+
+
+// ==========================================
+// AUTHENTICATION PAGES
+// ==========================================
+
+const SignIn = lazy(() =>
+  import('./pages/auth/SignIn.jsx')
+);
+
+const SignUp = lazy(() =>
+  import('./pages/auth/SignUp.jsx')
+);
+
+
+// ==========================================
+// PROTECTED PAGES
+// ==========================================
+
+const Dashboard = lazy(() =>
+  import('./pages/dashboard/Dashboard.jsx')
+);
+
+const CropAssistant = lazy(() =>
+  import('./pages/assistant/CropAssistant.jsx')
+);
+
+
+// ==========================================
+// PAGE LOADING COMPONENT
+// ==========================================
+
+function PageLoader() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div
+      className="auth-loader"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="auth-loader-content">
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="auth-loader-logo">
+          <Sprout size={34} />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <h1>AETHRIX</h1>
+
+        <p className="auth-loader-tagline">
+          Voice for the field
+        </p>
+
+        <LoaderCircle
+          size={28}
+          className="auth-loader-spinner"
+          aria-hidden="true"
+        />
+
+        <p className="auth-loader-message">
+          Loading your experience...
+        </p>
+
+      </div>
+    </div>
+  );
 }
 
-export default App
+
+// ==========================================
+// PUBLIC ONLY ROUTE
+// ==========================================
+
+function PublicOnlyRoute({ children }) {
+
+  const { isLoaded, isSignedIn } = useAuth();
+
+  const location = useLocation();
+
+  // Wait for Clerk to initialize.
+
+  if (!isLoaded) {
+    return <PageLoader />;
+  }
+
+  // Redirect authenticated users.
+
+  if (isSignedIn) {
+
+    const requestedPath = location.state?.from;
+
+    const allowedPaths = [
+      '/dashboard',
+      '/assistant',
+      '/reports',
+      '/profile'
+    ];
+
+    const safeRedirect =
+      allowedPaths.includes(requestedPath)
+        ? requestedPath
+        : '/dashboard';
+
+    return (
+      <Navigate
+        to={safeRedirect}
+        replace
+      />
+    );
+  }
+
+  return children;
+
+}
+
+
+// ==========================================
+// UPCOMING FEATURE PAGE
+// ==========================================
+
+function UpcomingPage({ title, description }) {
+  return (
+    <main
+      style={{
+        minHeight: '100dvh',
+        display: 'grid',
+        placeItems: 'center',
+        padding: '24px',
+        background: '#f7f6ef'
+      }}
+    >
+
+      <section
+        style={{
+          width: '100%',
+          maxWidth: '520px',
+          padding: '36px',
+          background: '#fffefa',
+          border: '1px solid #dfe3d8',
+          borderRadius: '20px',
+          textAlign: 'center',
+          boxShadow: '0 8px 30px rgba(35, 75, 53, 0.05)'
+        }}
+      >
+
+        <Sprout
+          size={48}
+          color="#234b35"
+        />
+
+        <h1
+          style={{
+            marginTop: '20px',
+            color: '#234b35'
+          }}
+        >
+          {title}
+        </h1>
+
+        <p
+          style={{
+            margin: '16px 0 24px',
+            color: '#68766b',
+            lineHeight: 1.8
+          }}
+        >
+          {description}
+        </p>
+
+        <Link
+          to="/dashboard"
+          className="primary"
+        >
+          <ArrowLeft size={18} />
+          Back to dashboard
+        </Link>
+
+      </section>
+
+    </main>
+  );
+}
+
+
+// ==========================================
+// 404 — PAGE NOT FOUND
+// ==========================================
+
+function NotFound() {
+  return (
+    <main
+      style={{
+        minHeight: '100dvh',
+        display: 'grid',
+        placeItems: 'center',
+        background: '#f7f6ef',
+        padding: '24px',
+        textAlign: 'center'
+      }}
+    >
+
+      <div style={{ maxWidth: '500px' }}>
+
+        <Sprout
+          size={58}
+          color="#234b35"
+        />
+
+        <h1
+          style={{
+            fontSize: 'clamp(72px, 15vw, 100px)',
+            lineHeight: 1.2,
+            color: '#234b35'
+          }}
+        >
+          404
+        </h1>
+
+        <h2
+          style={{
+            color: '#193a29',
+            marginBottom: '14px'
+          }}
+        >
+          Page not found
+        </h2>
+
+        <p
+          style={{
+            color: '#68766b',
+            marginBottom: '28px'
+          }}
+        >
+          The page you are looking for does not
+          exist or may have been moved.
+        </p>
+
+        <Link
+          to="/"
+          className="primary"
+        >
+          <Home size={18} />
+          Back to home
+        </Link>
+
+      </div>
+
+    </main>
+  );
+}
+
+
+// ==========================================
+// MAIN APPLICATION ROUTER
+// ==========================================
+
+function App() {
+
+  return (
+
+    <Suspense fallback={<PageLoader />}>
+
+      <Routes>
+
+        {/* ==================================
+            PUBLIC ROUTES
+        ================================== */}
+
+        <Route
+          path="/"
+          element={<Landing />}
+        />
+
+        <Route
+          path="/about"
+          element={<About />}
+        />
+
+        <Route
+          path="/privacy"
+          element={<Privacy />}
+        />
+
+
+        {/* ==================================
+            SIGN-IN ROUTE
+        ================================== */}
+
+        <Route
+          path="/sign-in/*"
+          element={
+            <PublicOnlyRoute>
+              <SignIn />
+            </PublicOnlyRoute>
+          }
+        />
+
+
+        {/* ==================================
+            SIGN-UP ROUTE
+        ================================== */}
+
+        <Route
+          path="/sign-up/*"
+          element={
+            <PublicOnlyRoute>
+              <SignUp />
+            </PublicOnlyRoute>
+          }
+        />
+
+
+        {/* ==================================
+            FARMER DASHBOARD
+        ================================== */}
+
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+
+        {/* ==================================
+            CROP HEALTH VOICE ASSISTANT
+        ================================== */}
+
+        <Route
+          path="/assistant"
+          element={
+            <ProtectedRoute>
+              <CropAssistant />
+            </ProtectedRoute>
+          }
+        />
+
+
+        {/* ==================================
+            CROP REPORT HISTORY
+        ================================== */}
+
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute>
+
+              <UpcomingPage
+                title="Crop report history"
+                description="Your confirmed crop-health reports will appear here after database integration."
+              />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        {/* ==================================
+            INDIVIDUAL REPORT DETAILS
+        ================================== */}
+
+        <Route
+          path="/reports/:id"
+          element={
+            <ProtectedRoute>
+
+              <UpcomingPage
+                title="Crop report details"
+                description="Individual report viewing will be available after the report retrieval API is connected."
+              />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        {/* ==================================
+            USER PROFILE
+        ================================== */}
+
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+
+              <UpcomingPage
+                title="Account settings"
+                description="Account management will be integrated with Clerk."
+              />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        {/* ==================================
+            LOGIN AND REGISTER ALIASES
+        ================================== */}
+
+        <Route
+          path="/login"
+          element={
+            <Navigate
+              to="/sign-in"
+              replace
+            />
+          }
+        />
+
+        <Route
+          path="/register"
+          element={
+            <Navigate
+              to="/sign-up"
+              replace
+            />
+          }
+        />
+
+
+        {/* ==================================
+            404 FALLBACK ROUTE
+        ================================== */}
+
+        <Route
+          path="*"
+          element={<NotFound />}
+        />
+
+      </Routes>
+
+    </Suspense>
+
+  );
+
+}
+
+export default App;

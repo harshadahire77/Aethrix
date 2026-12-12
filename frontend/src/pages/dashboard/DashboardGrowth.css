@@ -1,0 +1,135 @@
+
+/* AETHRIX — DASHBOARD GROWTH ANIMATION */
+
+.db-shell .db-growth-art {
+  position: relative;
+  isolation: isolate;
+
+  flex: 0 0 36%;
+  width: 36%;
+  max-width: 420px;
+  min-width: 0;
+
+  aspect-ratio: 16 / 9;
+
+  overflow: hidden;
+
+  background: #234b35;
+
+  border: 1px solid #ffffff20;
+  border-radius: 15px;
+
+  box-shadow: 0 10px 30px #00000020;
+}
+
+/* ANIMATED GIF */
+
+.db-shell .db-growth-animation {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+
+  border-radius: inherit;
+}
+
+/* CINEMATIC OVERLAY */
+
+.db-shell .db-growth-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+
+  background: linear-gradient(
+    180deg,
+    transparent 70%,
+    #102b201a 100%
+  );
+
+  pointer-events: none;
+}
+
+/* FALLBACK */
+
+.db-shell .db-growth-fallback {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+
+  padding: 20px;
+
+  color: #b8cda8;
+  text-align: center;
+}
+
+.db-growth-fallback span {
+  font-size: 13px;
+}
+
+/* HERO ALIGNMENT */
+
+.db-shell .db-hero {
+  align-items: center;
+  gap: 28px;
+}
+
+.db-shell .db-hero-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+/* LAPTOP */
+
+@media (max-width: 1250px) {
+
+  .db-shell .db-growth-art {
+    flex-basis: 34%;
+    width: 34%;
+  }
+
+}
+
+/* TABLET */
+
+@media (max-width: 1050px) {
+
+  .db-shell .db-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .db-shell .db-growth-art {
+    flex: none;
+
+    width: 100%;
+    max-width: 100%;
+
+    aspect-ratio: 16 / 9;
+  }
+
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+
+  .db-shell .db-growth-art {
+    border-radius: 11px;
+  }
+
+  .db-shell .db-hero {
+    gap: 20px;
+  }
+
+}
