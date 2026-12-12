@@ -104,6 +104,7 @@ async def update_report(
         result = (
             db.table("crop_reports")
             .update(payload.model_dump(exclude_unset=True))
+            .select("*")
             .eq("report_id", report_id)
             .eq("clerk_user_id", user.user_id)
             .execute()
@@ -134,6 +135,7 @@ async def delete_report(
         result = (
             db.table("crop_reports")
             .delete()
+            .select("*")
             .eq("report_id", report_id)
             .eq("clerk_user_id", user.user_id)
             .execute()
