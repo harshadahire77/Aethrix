@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # Clerk authentication
     clerk_issuer: str = ""
     clerk_authorized_parties: str = "http://localhost:5173"
+    supabase_url: str = ""
+    supabase_service_role_key: SecretStr = SecretStr("")
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8-sig",
