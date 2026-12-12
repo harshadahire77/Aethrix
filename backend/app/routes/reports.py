@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from app.schemas.crop_report import CropReport
 from pydantic import BaseModel, ConfigDict
 
 from app.routes.auth import get_current_user
@@ -11,7 +12,38 @@ router = APIRouter(
     prefix="/api/reports",
     tags=["Crop Reports"],
 )
+class ReportCreate(CropReport):
+    pass
 
+
+@router.post("/", status_code=201)
+async def create_report(
+    payload: ReportCreate,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+):
+    try:
+        db = get_supabase_client()
+
+        result = (
+            db.table("crop_reports")
+            .insert({
+                "clerk_user_id": user.user_id,
+                **payload.model_dump(),
+                "report_confirmed": False,
+                "completeness": payload.completeness,
+            })
+            .select("*")
+            .single()
+            .execute()
+        )
+
+        return result.data
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to create crop report.",
+        ) from None
 
 class ReportUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
