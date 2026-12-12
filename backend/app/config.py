@@ -48,7 +48,9 @@ class Settings(BaseSettings):
     gnani_timeout_seconds: float = 45.0
 
     # Load environment variables
-
+    # Clerk authentication
+    clerk_issuer: str = ""
+    clerk_authorized_parties: str = "http://localhost:5173"
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8-sig",
