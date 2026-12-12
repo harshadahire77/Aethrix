@@ -2,7 +2,9 @@ import json
 
 import httpx
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-
+from starlette.concurrency import run_in_threadpool
+from app.services.persistence.repository import save_conversation_turn
+from app.services.persistence.supabase_client import get_supabase_client
 from app.config import settings
 from app.security.voice_auth import authenticate_socket
 from app.services.intelligence.conversation import (
@@ -64,6 +66,7 @@ async def process_turn(
     session: ConversationSession,
     client: httpx.AsyncClient,
     text: str,
+    clerk_user_id: str,
     notify_processing: bool = True,
 ):
     if notify_processing:
@@ -98,6 +101,26 @@ async def process_turn(
             "Unable to process this input.",
         )
         return
+        # SAVE CONVERSATION TO SUPABASE
+
+    try:
+        db = get_supabase_client()
+
+        await run_in_threadpool(
+            save_conversation_turn,
+            db,
+            clerk_user_id,
+            turn,
+        )
+
+    except Exception:
+        await send_error(
+            websocket,
+            "PERSISTENCE_FAILED",
+            "Your report could not be saved. Please try again.",
+        )
+        return
+        
 
     # ======================================
     # SEND STRUCTURED REPORT FIRST
