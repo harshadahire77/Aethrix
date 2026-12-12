@@ -1,0 +1,1452 @@
+
+/* ==========================================
+   AETHRIX — PROFESSIONAL DASHBOARD
+========================================== */
+
+.db-shell {
+  --db-dark: #193a29;
+  --db-forest: #234b35;
+  --db-green: #356347;
+  --db-sage: #b8cda8;
+  --db-gold: #d7b66d;
+  --db-bg: #f5f6f0;
+  --db-paper: #fffefa;
+  --db-text: #22382a;
+  --db-muted: #68766b;
+  --db-border: #dfe3d8;
+  --db-soft: #eaf0e4;
+  --db-danger: #a13c32;
+
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  min-height: 100vh;
+
+  background: var(--db-bg);
+  color: var(--db-text);
+}
+
+.db-shell *,
+.db-shell *::before,
+.db-shell *::after {
+  box-sizing: border-box;
+}
+
+.db-shell a {
+  text-decoration: none;
+}
+
+.db-shell button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.db-shell button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.db-shell svg {
+  flex-shrink: 0;
+}
+
+.db-shell h1,
+.db-shell h2,
+.db-shell h3,
+.db-shell p {
+  margin: 0;
+}
+
+.db-shell a:focus-visible,
+.db-shell button:focus-visible {
+  outline: 3px solid #7e9b70;
+  outline-offset: 3px;
+}
+
+.db-shell [id] {
+  scroll-margin-top: 100px;
+}
+
+.db-skip {
+  position: fixed;
+  top: -100px;
+  left: 20px;
+  z-index: 200;
+  padding: 12px 18px;
+  background: var(--db-paper);
+  border-radius: 8px;
+}
+
+.db-skip:focus {
+  top: 10px;
+}
+
+
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+.db-shell .db-sidebar {
+  position: sticky;
+  top: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+
+  padding: 22px 15px 15px;
+
+  background: var(--db-dark);
+  color: #fffefa;
+
+  overflow: hidden;
+}
+
+.db-sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  padding: 4px 7px 25px;
+}
+
+.db-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  color: #fffefa;
+
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  line-height: 1.25;
+}
+
+.db-brand-icon {
+  display: grid;
+  place-items: center;
+
+  width: 42px;
+  height: 42px;
+
+  background: #ffffff0d;
+  border: 1px solid #ffffff1a;
+  border-radius: 11px;
+
+  color: var(--db-sage);
+}
+
+.db-brand small {
+  display: block;
+  margin-top: 6px;
+
+  color: var(--db-sage);
+
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+}
+
+
+/* Independent sidebar scrolling */
+
+.db-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff26 transparent;
+}
+
+.db-sidebar-scroll nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.db-nav-label {
+  padding: 12px 11px 7px;
+
+  color: var(--db-sage);
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.db-account-label {
+  margin-top: 17px !important;
+  border-top: 1px solid #ffffff15;
+}
+
+.db-shell .db-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: 100%;
+  min-height: 43px;
+
+  padding: 10px 12px;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  color: #cddcc6;
+
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+
+  transition: background 160ms ease;
+}
+
+.db-shell .db-nav-link:hover {
+  background: #ffffff0d;
+  color: #fffefa;
+}
+
+.db-shell .db-nav-active {
+  background: var(--db-green);
+  border-color: #ffffff0d;
+  color: #fffefa;
+  font-weight: 650;
+}
+
+.db-sidebar-bottom {
+  flex-shrink: 0;
+
+  padding-top: 13px;
+
+  border-top: 1px solid #ffffff18;
+}
+
+.db-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 11px;
+
+  background: #ffffff07;
+  border: 1px solid #ffffff16;
+  border-radius: 9px;
+}
+
+.db-event > svg {
+  color: var(--db-gold);
+  margin-top: 2px;
+}
+
+.db-event strong {
+  display: block;
+
+  color: #fffefa;
+
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.db-event small {
+  display: block;
+  margin-top: 3px;
+
+  color: var(--db-sage);
+
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.db-shell .db-signout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  width: 100%;
+  min-height: 42px;
+
+  margin-top: 10px;
+
+  background: transparent;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+
+  color: #e2ebdd;
+  font-size: 12px;
+}
+
+.db-shell .db-signout:hover {
+  background: #ffffff0d;
+}
+
+.db-sidebar-error {
+  margin-top: 7px !important;
+  color: #ffd2bd;
+  font-size: 11px;
+}
+
+.db-shell .db-close-sidebar {
+  display: none;
+}
+
+
+/* ==========================================
+   MAIN WORKSPACE
+========================================== */
+
+.db-shell .db-main {
+  min-width: 0;
+  min-height: 100vh;
+}
+
+.db-shell .db-content {
+  width: 100%;
+  max-width: 1550px;
+
+  margin-inline: auto;
+  padding: 26px 30px;
+}
+
+
+/* ==========================================
+   TOPBAR
+========================================== */
+
+.db-shell .db-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  min-height: 76px;
+  padding: 15px 30px;
+
+  background: var(--db-paper);
+  border-bottom: 1px solid var(--db-border);
+}
+
+.db-topbar-left,
+.db-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  min-width: 0;
+}
+
+.db-kicker {
+  display: block;
+
+  color: #527a49;
+
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+  line-height: 1.6;
+}
+
+.db-topbar h1 {
+  margin-top: 3px;
+
+  color: var(--db-dark);
+
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -.7px;
+}
+
+.db-date {
+  color: var(--db-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.db-header-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--db-border);
+}
+
+.db-user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+
+  min-width: 0;
+}
+
+.db-user-info strong {
+  display: block;
+  max-width: 190px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--db-dark);
+  font-size: 13px;
+}
+
+.db-user-info small {
+  display: block;
+  color: var(--db-muted);
+  font-size: 11px;
+}
+
+.db-topbar-right .cl-userButtonAvatarBox {
+  width: 37px;
+  height: 37px;
+}
+
+.db-shell .db-menu-button {
+  display: none;
+
+  width: 42px;
+  height: 42px;
+
+  align-items: center;
+  justify-content: center;
+
+  background: var(--db-paper);
+  border: 1px solid var(--db-border);
+  border-radius: 9px;
+
+  color: var(--db-forest);
+}
+
+
+/* ==========================================
+   COMPACT WELCOME BANNER
+========================================== */
+
+.db-shell .db-hero {
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  min-height: 220px;
+
+  padding: 30px 34px;
+
+  background: linear-gradient(
+    115deg,
+    #193a29,
+    #2d553d
+  );
+
+  border-radius: 17px;
+
+  color: #fffefa;
+  overflow: hidden;
+}
+
+.db-hero::before {
+  position: absolute;
+  z-index: -1;
+
+  top: -170px;
+  right: -80px;
+
+  width: 400px;
+  height: 400px;
+
+  border: 1px solid #ffffff12;
+  border-radius: 50%;
+
+  content: "";
+}
+
+.db-hero-copy {
+  min-width: 0;
+  max-width: 700px;
+}
+
+.db-hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: var(--db-sage);
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.db-hero h2 {
+  margin: 13px 0 10px;
+
+  color: #fffefa;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(29px, 3.5vw, 45px);
+  font-weight: 400;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+.db-hero p {
+  max-width: 550px;
+
+  color: #d0e0cb;
+
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.db-hero-art {
+  flex: 0 0 24%;
+  max-width: 240px;
+}
+
+.db-hero-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.db-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 21px;
+}
+
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.db-shell .db-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 43px;
+  padding: 10px 15px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.db-shell .db-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.db-shell .db-btn-gold {
+  background: var(--db-gold);
+  color: var(--db-dark);
+}
+
+.db-shell .db-btn-gold:hover {
+  background: #e5c887;
+}
+
+.db-shell .db-btn-light {
+  background: #fffefa;
+  color: var(--db-dark);
+}
+
+.db-shell .db-btn-primary {
+  background: var(--db-forest);
+  color: #fffefa;
+}
+
+.db-shell .db-btn-primary:hover:not(:disabled) {
+  background: var(--db-dark);
+}
+
+.db-shell .db-btn-outline {
+  background: var(--db-paper);
+  border-color: var(--db-border);
+  color: var(--db-forest);
+}
+
+
+/* ==========================================
+   PROTOTYPE NOTICE
+========================================== */
+
+.db-prototype-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin: 18px 0;
+  padding: 13px 15px;
+
+  background: var(--db-soft);
+  border: 1px solid #d8e3d0;
+  border-radius: 10px;
+
+  color: var(--db-forest);
+}
+
+.db-prototype-note svg {
+  margin-top: 2px;
+}
+
+.db-prototype-note p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+
+/* ==========================================
+   OVERVIEW STATISTICS
+========================================== */
+
+.db-shell .db-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+
+  margin: 0 0 22px;
+}
+
+.db-shell .db-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  min-width: 0;
+  padding: 19px;
+
+  background: var(--db-paper);
+  border: 1px solid var(--db-border);
+  border-radius: 13px;
+
+  box-shadow: 0 3px 14px #193a2906;
+}
+
+.db-stat-icon,
+.db-action-icon {
+  display: grid;
+  place-items: center;
+
+  width: 42px;
+  height: 42px;
+
+  background: var(--db-soft);
+  border-radius: 10px;
+
+  color: var(--db-green);
+}
+
+.db-stat-label {
+  color: var(--db-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.db-stat-value {
+  display: block;
+
+  margin: 5px 0;
+
+  color: var(--db-dark);
+
+  font-size: 27px;
+  font-weight: 750;
+  letter-spacing: -.7px;
+  line-height: 1.25;
+}
+
+.db-stat-card small {
+  display: block;
+  color: var(--db-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+
+/* ==========================================
+   MAIN CONTENT CARDS
+========================================== */
+
+.db-content-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  align-items: start;
+  gap: 20px;
+
+  margin-bottom: 22px;
+}
+
+.db-shell .db-card {
+  min-width: 0;
+  padding: 22px;
+
+  background: var(--db-paper);
+  border: 1px solid var(--db-border);
+  border-radius: 14px;
+
+  box-shadow: 0 3px 16px #193a2905;
+}
+
+.db-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-bottom: 19px;
+}
+
+.db-card-heading h2 {
+  color: var(--db-dark);
+
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.4px;
+}
+
+.db-card-heading p {
+  margin-top: 5px;
+
+  color: var(--db-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+
+/* ==========================================
+   QUICK ACTIONS
+========================================== */
+
+.db-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.db-shell .db-quick-action {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+
+  min-width: 0;
+  min-height: 155px;
+  padding: 16px;
+
+  background: #fafbf7;
+  border: 1px solid var(--db-border);
+  border-radius: 11px;
+
+  color: var(--db-text);
+  text-align: left;
+
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.db-quick-action:hover {
+  background: var(--db-soft);
+  border-color: #a8bda0;
+  transform: translateY(-2px);
+}
+
+.db-quick-action > svg:last-child {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+
+  color: var(--db-green);
+}
+
+.db-quick-action strong {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.db-quick-action p {
+  color: var(--db-muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+
+/* ==========================================
+   SAMPLE REPORT
+========================================== */
+
+.db-tag {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 5px 9px;
+
+  background: var(--db-soft);
+  border-radius: 6px;
+
+  color: var(--db-forest);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.db-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin: 10px 0 7px;
+
+  color: var(--db-muted);
+  font-size: 11px;
+}
+
+.db-progress-label strong {
+  color: var(--db-forest);
+}
+
+.db-shell progress {
+  appearance: none;
+
+  display: block;
+
+  width: 100%;
+  height: 7px;
+
+  background: #e6ece1;
+  border: 0;
+  border-radius: 20px;
+
+  overflow: hidden;
+}
+
+.db-shell progress::-webkit-progress-bar {
+  background: #e6ece1;
+}
+
+.db-shell progress::-webkit-progress-value {
+  background: var(--db-green);
+  border-radius: 20px;
+}
+
+.db-shell progress::-moz-progress-bar {
+  background: var(--db-green);
+  border-radius: 20px;
+}
+
+.db-fields {
+  margin: 15px 0;
+}
+
+.db-fields > div {
+  display: grid;
+  grid-template-columns: .85fr 1.15fr;
+  gap: 12px;
+
+  padding: 11px 0;
+
+  border-bottom: 1px solid var(--db-border);
+}
+
+.db-fields dt {
+  color: var(--db-muted);
+  font-size: 12px;
+}
+
+.db-fields dd {
+  margin: 0;
+
+  color: var(--db-dark);
+
+  font-size: 12px;
+  font-weight: 650;
+  text-align: right;
+
+  overflow-wrap: anywhere;
+}
+
+.db-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+
+  padding: 14px;
+
+  background: #fff0e8;
+  border: 1px solid #e9bcb0;
+  border-left: 3px solid var(--db-danger);
+  border-radius: 8px;
+
+  color: var(--db-danger);
+}
+
+.db-alert strong {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.db-alert p {
+  margin-top: 5px;
+
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.db-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+
+  margin-top: 15px;
+}
+
+.db-small {
+  margin-top: 12px !important;
+
+  color: var(--db-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+
+/* ==========================================
+   REPORT HISTORY
+========================================== */
+
+.db-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  color: var(--db-green);
+
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.db-text-link:hover {
+  text-decoration: underline;
+}
+
+.db-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  padding: 26px 20px;
+
+  background: #f8f9f4;
+  border: 1px dashed var(--db-border);
+  border-radius: 11px;
+
+  text-align: center;
+}
+
+.db-empty-icon {
+  display: grid;
+  place-items: center;
+
+  width: 59px;
+  height: 59px;
+
+  background: var(--db-soft);
+  border-radius: 16px;
+
+  color: var(--db-green);
+}
+
+.db-empty h3 {
+  color: var(--db-dark);
+  font-size: 17px;
+}
+
+.db-empty p {
+  max-width: 390px;
+
+  color: var(--db-muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+
+/* ==========================================
+   LOWER DASHBOARD SECTIONS
+========================================== */
+
+.db-section {
+  margin-top: 32px;
+}
+
+.db-section-heading {
+  margin-bottom: 18px;
+}
+
+.db-section-heading h2 {
+  margin-top: 8px;
+
+  color: var(--db-dark);
+
+  font-size: clamp(20px, 2.5vw, 26px);
+  font-weight: 650;
+  letter-spacing: -.6px;
+}
+
+.db-section-heading p {
+  margin-top: 7px;
+
+  color: var(--db-muted);
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.db-three-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+
+/* ==========================================
+   ESCALATION WARNING CARDS
+========================================== */
+
+.db-warning-icon {
+  display: grid;
+  place-items: center;
+
+  width: 43px;
+  height: 43px;
+
+  margin-bottom: 15px;
+
+  background: #fff0e8;
+  border-radius: 11px;
+
+  color: var(--db-danger);
+}
+
+.db-warning-card h3 {
+  color: var(--db-dark);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.db-warning-card p {
+  margin-top: 8px;
+
+  color: var(--db-muted);
+
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.db-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+
+  margin-top: 15px;
+  padding: 15px;
+
+  background: var(--db-soft);
+  border: 1px solid #d8e3d0;
+  border-radius: 10px;
+
+  color: var(--db-forest);
+}
+
+.db-notice p {
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+
+/* ==========================================
+   LANGUAGES
+========================================== */
+
+.db-language-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.db-shell .db-language-card {
+  min-width: 0;
+  padding: 19px 10px;
+
+  background: var(--db-paper);
+  border: 1px solid var(--db-border);
+  border-radius: 10px;
+
+  color: var(--db-forest);
+
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.db-language-card strong {
+  display: block;
+
+  margin-bottom: 5px;
+
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.db-language-card small {
+  color: var(--db-muted);
+  font-size: 11px;
+}
+
+.db-language-card:hover,
+.db-shell .db-language-card.db-selected {
+  background: var(--db-soft);
+  border-color: var(--db-green);
+}
+
+
+/* ==========================================
+   TECHNOLOGY
+========================================== */
+
+.db-model-title {
+  margin: 13px 0 6px !important;
+
+  color: var(--db-dark);
+  font-size: 17px;
+}
+
+.db-muted {
+  color: var(--db-muted);
+
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+
+/* ==========================================
+   DASHBOARD FOOTER
+========================================== */
+
+.db-shell .db-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  margin-top: 32px;
+  padding: 17px 0 4px;
+
+  background: transparent;
+  border-top: 1px solid var(--db-border);
+
+  color: var(--db-muted);
+  font-size: 11px;
+}
+
+.db-footer a {
+  color: var(--db-green);
+}
+
+
+/* ==========================================
+   LAPTOP RESPONSIVENESS
+========================================== */
+
+@media (max-width: 1250px) {
+
+  .db-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .db-shell .db-content {
+    padding: 22px;
+  }
+
+  .db-shell .db-topbar {
+    padding-inline: 22px;
+  }
+
+  .db-shell .db-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .db-stat-card {
+    flex-direction: row;
+  }
+
+  .db-language-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 1050px) {
+
+  .db-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .db-date,
+  .db-header-divider {
+    display: none;
+  }
+
+  .db-hero-art {
+    display: none;
+  }
+
+  .db-three-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+
+/* ==========================================
+   MOBILE SIDEBAR & DASHBOARD
+========================================== */
+
+@media (max-width: 800px) {
+
+  .db-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .db-shell .db-sidebar {
+    display: none;
+
+    position: static;
+
+    width: 100%;
+    height: auto;
+    max-height: none;
+
+    padding: 18px;
+  }
+
+  .db-shell .db-sidebar.db-open {
+    display: flex;
+  }
+
+  .db-sidebar-scroll {
+    overflow: visible;
+  }
+
+  .db-sidebar-top {
+    padding-bottom: 15px;
+  }
+
+  .db-sidebar-bottom {
+    margin-top: 16px;
+  }
+
+  .db-shell .db-close-sidebar {
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+
+    background: transparent;
+    border: 1px solid #ffffff26;
+    border-radius: 8px;
+
+    color: #fffefa;
+  }
+
+  .db-shell .db-menu-button {
+    display: inline-flex;
+  }
+
+  .db-shell .db-topbar {
+    min-height: 68px;
+    padding: 12px 18px;
+  }
+
+  .db-shell .db-content {
+    padding: 18px;
+  }
+
+  .db-shell .db-hero {
+    padding: 25px;
+    min-height: 0;
+  }
+
+  .db-three-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .db-language-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+}
+
+
+/* ==========================================
+   SMALL MOBILE DEVICES
+========================================== */
+
+@media (max-width: 480px) {
+
+  .db-shell .db-content {
+    padding: 14px;
+  }
+
+  .db-shell .db-topbar {
+    padding: 11px 14px;
+  }
+
+  .db-topbar h1 {
+    font-size: 19px;
+  }
+
+  .db-user-info {
+    display: none;
+  }
+
+  .db-shell .db-hero {
+    padding: 23px 19px;
+  }
+
+  .db-hero h2 {
+    font-size: 29px;
+  }
+
+  .db-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .db-shell .db-stats {
+    gap: 10px;
+  }
+
+  .db-shell .db-stat-card {
+    padding: 14px;
+  }
+
+  .db-stat-value {
+    font-size: 23px;
+  }
+
+  .db-stat-label {
+    font-size: 11px;
+  }
+
+  .db-shell .db-card {
+    padding: 17px;
+  }
+
+  .db-quick-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .db-shell .db-quick-action {
+    min-height: 130px;
+  }
+
+  .db-language-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .db-shell .db-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+}
+
+
+/* ==========================================
+   SHORT DESKTOP SCREENS
+========================================== */
+
+@media (min-width: 801px) and (max-height: 760px) {
+
+  .db-shell .db-sidebar {
+    padding-top: 15px;
+    padding-bottom: 10px;
+  }
+
+  .db-sidebar-top {
+    padding-bottom: 14px;
+  }
+
+  .db-nav-label {
+    padding-top: 8px;
+  }
+
+  .db-shell .db-nav-link {
+    min-height: 39px;
+    padding-block: 8px;
+  }
+
+  .db-account-label {
+    margin-top: 10px !important;
+  }
+
+}
+
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .db-shell *,
+  .db-shell *::before,
+  .db-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+}
+
+
+/* ==========================================
+   END OF DASHBOARD STYLES
+========================================== */
