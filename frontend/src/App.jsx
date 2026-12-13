@@ -1,4 +1,3 @@
-
 import { lazy, Suspense } from 'react';
 
 import {
@@ -162,7 +161,6 @@ function PublicOnlyRoute({ children }) {
   }
 
   return children;
-
 }
 
 
@@ -479,7 +477,6 @@ function App() {
     </Suspense>
 
   );
-
 }
 
 export default App;
