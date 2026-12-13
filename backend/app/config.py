@@ -47,30 +47,14 @@ class Settings(BaseSettings):
 
     gnani_timeout_seconds: float = 45.0
 
-    # Load environment variables
     # Clerk authentication
     clerk_issuer: str = ""
-    SUPABASE_URL=https://iccbwhzsmvjchabquuat.supabase.co
-    SUPABASE_SERVICE_ROLE_KEY=sb_publishable_NKwn3bAKeaiUe3b4EAK4rg_ZDdAAuSC
-    from functools import lru_cache
-
-from supabase import Client, create_client
-
-from app.config import settings
-
-
-@lru_cache
-def get_supabase_client() -> Client:
-    url = settings.supabase_url
-    key = settings.supabase_service_role_key
-
-    if not url or not key:
-        raise RuntimeError(
-            "Supabase credentials are not configured."
-        )
-
-    return create_client(url, key)
     clerk_authorized_parties: str = "http://localhost:5173"
+
+    # Optional database configuration; persistence is not connected yet.
+    supabase_url: str = ""
+    supabase_service_role_key: SecretStr = SecretStr("")
+
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8-sig",

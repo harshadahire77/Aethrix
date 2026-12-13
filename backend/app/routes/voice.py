@@ -1,5 +1,4 @@
 import json
-from app.services.persistence.repository import save_conversation_turn
 
 import httpx
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -16,7 +15,6 @@ from app.services.voice.prisma_live import (
     MAX_AUDIO_BYTES,
     MAX_AUDIO_SECONDS,
     SAMPLE_RATE,
-    
     PrismaLiveStream,
 )
 from app.services.voice.timbre import TimbreError
@@ -168,33 +166,24 @@ async def process_turn(
 @router.websocket("/ws/voice")
 async def voice_socket(websocket: WebSocket):
 
-    # ======================================
-    # LOCAL DEVELOPMENT SECURITY
-    # ======================================
-
-    # Retain local-only restrictions until
-    # production deployment is configured.
-
-    if settings.app_env != "development":
-        await websocket.close(code=1008)
-        return
-
-    peer = websocket.client
-
-    if peer is None or peer.host not in {
-        "127.0.0.1",
-        "::1",
-    }:
-        await websocket.close(code=1008)
-        return
-
-    # Validate browser origin.
-
+    # Development stays loopback-only. Production requires an exact HTTPS
+    # browser origin, and the Clerk JWT handshake below remains mandatory.
     origin = websocket.headers.get("origin")
-
     allowed_origin = settings.frontend_url.rstrip("/")
 
-    if origin is not None and origin != allowed_origin:
+    if settings.app_env == "development":
+        peer = websocket.client
+        if peer is None or peer.host not in {"127.0.0.1", "::1"}:
+            await websocket.close(code=1008)
+            return
+        if origin is not None and origin != allowed_origin:
+            await websocket.close(code=1008)
+            return
+    elif settings.app_env == "production":
+        if not allowed_origin.startswith("https://") or origin != allowed_origin:
+            await websocket.close(code=1008)
+            return
+    else:
         await websocket.close(code=1008)
         return
 
