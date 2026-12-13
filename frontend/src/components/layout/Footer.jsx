@@ -105,7 +105,7 @@ export default function Footer() {
             aria-label="Footer navigation"
           >
 
-            <h3>Quick links</h3>
+            <h2>Quick links</h2>
 
             <div className="ax-cf-links">
 
@@ -138,7 +138,7 @@ export default function Footer() {
 
           <div className="ax-cf-project">
 
-            <h3>
+            <h2>
 
               <Trophy
                 size={19}
@@ -147,7 +147,7 @@ export default function Footer() {
 
               Hack Odisha 6.0
 
-            </h3>
+            </h2>
 
             <p className="ax-cf-track">
               Gnani Voice AI · Agriculture

@@ -33,7 +33,7 @@
   min-width: 0;
 }
 
-.ax-site .ax-cf-grid h3 {
+.ax-site .ax-cf-grid h2 {
   margin: 0 0 14px;
 
   color: #fffefa;
@@ -173,7 +173,7 @@
    HACKATHON INFORMATION
 ========================================== */
 
-.ax-site .ax-cf-project h3 {
+.ax-site .ax-cf-project h2 {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -181,7 +181,7 @@
   margin-bottom: 7px;
 }
 
-.ax-site .ax-cf-project h3 svg {
+.ax-site .ax-cf-project h2 svg {
   flex-shrink: 0;
 
   color: #d7b66d;
