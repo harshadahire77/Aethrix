@@ -1461,3 +1461,32 @@
   min-height: 0;
   background: transparent;
 }
+.db-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+
+  padding: 14px;
+
+  background: #fff8db;
+  border: 1px solid #e6c65a;
+  border-left: 3px solid #c29100;
+  border-radius: 8px;
+
+  color: #795700;
+}
+
+.db-alert strong {
+  display: block;
+  color: #795700;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.db-alert p {
+  margin-top: 5px;
+  color: #6b5418;
+
+  font-size: 11px;
+  line-height: 1.65;
+}

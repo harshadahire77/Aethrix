@@ -811,7 +811,7 @@
   --auth-green: #234b35;
   --auth-ink: #193a29;
   --auth-paper: #fffefa;
-  --auth-muted: #586b5c;
+  --auth-muted: #485b4d;
   --auth-border: #dce3d7;
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
@@ -890,7 +890,7 @@
 .ax-auth-features { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; max-width: 580px; }
 .ax-auth-feature { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #ffffff1e; border-radius: 10px; background: #ffffff07; }
 .ax-auth-feature-icon { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; border-radius: 8px; color: #d0e0b9; background: #ffffff0e; }
-.ax-auth-feature h3 { font-size: .82rem; line-height: 1.3; margin: 0 0 4px; color: #fffefa; }
+.ax-auth-feature h2 { font-size: .82rem; line-height: 1.3; margin: 0 0 4px; color: #fffefa; }
 .ax-auth-feature p { font-size: .73rem; line-height: 1.45; margin: 0; color: #d4e3cd; overflow-wrap: anywhere; }
 .ax-auth-field-art { position: absolute; inset: auto 0 0; height: 24%; z-index: -1; opacity: .26; pointer-events: none; overflow: hidden; }
 .ax-auth-field-art svg { width: 100%; height: 100%; display: block; }

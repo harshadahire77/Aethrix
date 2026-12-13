@@ -49,7 +49,7 @@ export default function SignIn() {
             {features.map(({ icon: Icon, title, description }) => (
               <article className="ax-auth-feature" key={title}>
                 <span className="ax-auth-feature-icon"><Icon size={20} /></span>
-                <div><h3>{title}</h3><p>{description}</p></div>
+                <div><h2>{title}</h2><p>{description}</p></div>
               </article>
             ))}
           </div>

@@ -47,14 +47,16 @@ class Settings(BaseSettings):
 
     gnani_timeout_seconds: float = 45.0
 
-    # Clerk authentication
+       # Clerk authentication
     clerk_issuer: str = ""
+    clerk_authorized_parties: str = "http://localhost:5173"
+
     # Supabase credentials are loaded only from environment variables.
     supabase_url: str = ""
     supabase_service_role_key: SecretStr = SecretStr("")
     supabase_persistence_enabled: bool = False
+    
 
-    clerk_authorized_parties: str = "http://localhost:5173"
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8-sig",
