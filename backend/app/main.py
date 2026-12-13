@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routes.auth import router as auth_router
 from app.routes.health import router as health_router
+from app.routes.reports import router as reports_router
 from app.routes.voice import router as voice_router
 
 app = FastAPI(
@@ -38,6 +39,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(voice_router)
 app.include_router(auth_router)
+app.include_router(reports_router)
 
 
 @app.get("/", tags=["Root"])

@@ -120,6 +120,8 @@ def error_codes(socket):
 
 @pytest.fixture(autouse=True)
 def local_settings(monkeypatch):
+    monkeypatch.setattr(settings, "supabase_persistence_enabled", False)
+
     monkeypatch.setattr(
         settings,
         "app_env",
@@ -813,3 +815,42 @@ async def test_expired_session_blocks_audio(
     assert "recording_started" not in event_types(socket)
 
     assert not fake_stream
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fails", [False, True])
+async def test_authenticated_persistence(monkeypatch, fake_ai, fails):
+    calls = []
+    fake_db = object()
+
+    def fake_save(db, clerk_user_id, turn):
+        assert db is fake_db
+        calls.append((clerk_user_id, turn))
+        if fails:
+            raise RuntimeError("Synthetic database failure")
+
+    monkeypatch.setattr(settings, "supabase_persistence_enabled", True)
+    monkeypatch.setattr(voice, "get_supabase_client", lambda: fake_db)
+    monkeypatch.setattr(voice, "save_conversation_turn", fake_save)
+
+    socket = FakeWebSocket(
+        [
+            control("start", user_id="untrusted_client_id"),
+            control("text", text="Synthetic crop report"),
+            control("close"),
+        ]
+    )
+
+    await voice.voice_socket(socket)
+
+    assert len(calls) == 1
+    assert calls[0][0] == "user_test123"
+    assert calls[0][1].escalation.requires_escalation
+    statuses = [e for e in socket.events if e["type"] == "persistence_status"]
+    assert statuses == [
+        {"type": "persistence_status", "turn_number": 1, "saved": not fails}
+    ]
+    events = event_types(socket)
+    assert events.index("turn_result") < events.index("persistence_status")
+    assert "audio_ready" in events
+    assert events[-1] == "turn_done"

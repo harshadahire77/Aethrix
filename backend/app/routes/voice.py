@@ -1,22 +1,25 @@
 import json
-from app.services.persistence.repository import save_conversation_turn
+import logging
+from asyncio import to_thread
 
 import httpx
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.config import settings
+from app.schemas.conversation import ConversationTurn
 from app.security.voice_auth import authenticate_socket
 from app.services.intelligence.conversation import (
     ConversationError,
     ConversationSession,
 )
 from app.services.intelligence.evon import EvonError
+from app.services.persistence.repository import save_conversation_turn
+from app.services.persistence.supabase_client import get_supabase_client
 from app.services.voice.prisma import PrismaError
 from app.services.voice.prisma_live import (
     MAX_AUDIO_BYTES,
     MAX_AUDIO_SECONDS,
     SAMPLE_RATE,
-    
     PrismaLiveStream,
 )
 from app.services.voice.timbre import TimbreError
@@ -26,6 +29,7 @@ from app.services.voice.timbre import TimbreError
 # ==========================================
 
 router = APIRouter(tags=["Voice"])
+logger = logging.getLogger(__name__)
 
 CHANNELS = 1
 
@@ -53,6 +57,14 @@ async def send_error(
             "message": message,
             "recoverable": True,
         }
+    )
+
+
+def persist_turn(clerk_user_id: str, turn: ConversationTurn) -> None:
+    save_conversation_turn(
+        db=get_supabase_client(),
+        clerk_user_id=clerk_user_id,
+        turn=turn,
     )
 
 
@@ -114,6 +126,28 @@ async def process_turn(
             "data": turn.model_dump(mode="json"),
         }
     )
+
+    if settings.supabase_persistence_enabled:
+        try:
+            await to_thread(
+                persist_turn,
+                websocket.state.authenticated_user.user_id,
+                turn,
+            )
+        except Exception as exc:  # noqa: BLE001
+            # Never log credentials, transcript contents or raw API errors.
+            logger.warning("Report persistence failed: %s", type(exc).__name__)
+            saved = False
+        else:
+            saved = True
+
+        await websocket.send_json(
+            {
+                "type": "persistence_status",
+                "turn_number": turn.turn_number,
+                "saved": saved,
+            }
+        )
 
     # ======================================
     # GENERATE TIMBRE SPEECH
