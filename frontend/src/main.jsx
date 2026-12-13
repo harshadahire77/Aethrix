@@ -1,4 +1,3 @@
-
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -18,7 +17,7 @@ import './index.css';
 // ==========================================
 
 const PUBLISHABLE_KEY =
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
 
 
 // ==========================================
@@ -30,6 +29,18 @@ if (!PUBLISHABLE_KEY) {
     'Missing VITE_CLERK_PUBLISHABLE_KEY. Please add your Clerk Publishable Key to frontend/.env.local.'
   );
 }
+
+
+// ==========================================
+// CLERK PRODUCTION PROXY CONFIGURATION
+// ==========================================
+
+const IS_CLERK_PRODUCTION =
+  PUBLISHABLE_KEY.startsWith('pk_live_');
+
+const PROXY_URL = IS_CLERK_PRODUCTION
+  ? import.meta.env.VITE_CLERK_PROXY_URL?.trim() || undefined
+  : undefined;
 
 
 // ==========================================
@@ -94,7 +105,14 @@ function RootProvider() {
 
     <ClerkProvider
 
+      // ====================================
+      // CLERK AUTHENTICATION CONFIGURATION
+      // ====================================
+
       publishableKey={PUBLISHABLE_KEY}
+
+      proxyUrl={PROXY_URL}
+
 
       // ====================================
       // REACT ROUTER INTEGRATION
