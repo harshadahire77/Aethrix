@@ -1,4 +1,5 @@
 import json
+from app.services.persistence.repository import save_conversation_turn
 
 import httpx
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -15,6 +16,7 @@ from app.services.voice.prisma_live import (
     MAX_AUDIO_BYTES,
     MAX_AUDIO_SECONDS,
     SAMPLE_RATE,
+    
     PrismaLiveStream,
 )
 from app.services.voice.timbre import TimbreError
@@ -513,7 +515,6 @@ async def voice_socket(websocket: WebSocket):
 
                     # Process transcript using Evon.
                     # Deliver report and Timbre audio.
-
                     await process_turn(
                         websocket=websocket,
                         session=session,
@@ -521,7 +522,6 @@ async def voice_socket(websocket: WebSocket):
                         text=transcript,
                         notify_processing=False,
                     )
-
                 # ==============================
                 # CANCEL ACTIVE RECORDING
                 # ==============================
