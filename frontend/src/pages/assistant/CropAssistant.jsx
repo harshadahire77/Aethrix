@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, UserButton } from "@clerk/react";
-import { saveConfirmedReport } from "./reportHistory.js";
 import {
   ArrowLeft,
   ArrowDownToLine,
@@ -485,8 +484,20 @@ export default function CropAssistant({ embedded = false } = {}) {
     setAudioNotice("");
   }
 
+  function finishUnacknowledgedSave(connection) {
+    if (connection?.pendingConfirmedTurn == null) return;
+
+    connection.pendingConfirmedTurn = null;
+    setHistorySaved(false);
+    setHistoryNotice(
+      "Database storage was not confirmed. Check Crop Reports or export a copy before leaving."
+    );
+  }
+
   function disconnect() {
     const connection = connectionRef.current;
+
+    finishUnacknowledgedSave(connection);
 
     connectionRef.current = null;
 
@@ -565,6 +576,7 @@ export default function CropAssistant({ embedded = false } = {}) {
       connectionTimer: null,
       refreshing: false,
       pendingAudio: null,
+      pendingConfirmedTurn: null,
       bytesSent: 0,
     };
 
@@ -765,16 +777,19 @@ export default function CropAssistant({ embedded = false } = {}) {
             setNextField(turn.next_field);
             setLastTurn(turn);
 
-            // Save once confirmation is received from the authenticated backend.
+            // Confirmation and database persistence are separate server events.
+            connection.pendingConfirmedTurn = null;
+            setHistorySaved(false);
+            setHistoryNotice("");
+
             if (turn.confirmed === true) {
-              try {
-                saveConfirmedReport(userId, turn);
-                setHistorySaved(true);
-                setHistoryNotice("Report saved to Crop Reports on this browser.");
-              } catch (err) {
-                setHistorySaved(false);
-                setHistoryNotice("Could not save report history. Export a copy before leaving this page.");
-                console.warn("Aethrix report history save failed", err);
+              if (Number.isInteger(turn.turn_number)) {
+                connection.pendingConfirmedTurn = turn.turn_number;
+                setHistoryNotice("Report confirmed. Waiting for database save confirmation...");
+              } else {
+                setHistoryNotice(
+                  "Database storage could not be verified. Export a copy before leaving."
+                );
               }
             }
 
@@ -790,6 +805,27 @@ export default function CropAssistant({ embedded = false } = {}) {
               },
             ]);
 
+            break;
+          }
+
+          case "persistence_status": {
+            // Ignore draft turns, stale acknowledgments and duplicate messages.
+            if (
+              connection.pendingConfirmedTurn == null ||
+              message.turn_number !== connection.pendingConfirmedTurn ||
+              typeof message.saved !== "boolean"
+            ) {
+              break;
+            }
+
+            connection.pendingConfirmedTurn = null;
+            setHistorySaved(message.saved);
+
+            setHistoryNotice(
+              message.saved
+                ? "Report saved to the database. You can view it in Crop Reports."
+                : "Could not save the report to the database. Export a copy before leaving."
+            );
             break;
           }
 
@@ -812,10 +848,13 @@ export default function CropAssistant({ embedded = false } = {}) {
             break;
 
           case "turn_done":
+            // Older servers or disabled persistence may omit the acknowledgment.
+            finishUnacknowledgedSave(connection);
             updatePhase("ready");
             break;
 
           case "error":
+            finishUnacknowledgedSave(connection);
             releaseMicrophone(connection);
 
             connection.pendingAudio = null;
@@ -1718,8 +1757,9 @@ export default function CropAssistant({ embedded = false } = {}) {
 
             <p className="ca-disclaimer">
               Reporting and referral only. No diagnosis,
-              pesticide or treatment advice. Confirmed synthetic reports are saved in this browser only.
-              Server database storage is pending integration.
+              pesticide or treatment advice. Confirmed synthetic reports can be
+              stored in the server database when persistence is enabled.
+              Export a copy if database storage is not confirmed.
             </p>
           </section>
         </div>

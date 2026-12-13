@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
+
 import {
   useUser,
+  useAuth,
   useClerk,
   UserButton
 } from '@clerk/react';
@@ -37,7 +39,8 @@ import {
 
 import DashboardGrowth from './DashboardGrowth.jsx';
 import CropAssistant, { downloadConfirmedReport } from '../assistant/CropAssistant.jsx';
-import { REPORT_FIELDS, HISTORY_EVENT, readReportHistory } from '../assistant/reportHistory.js';
+import { REPORT_FIELDS } from '../assistant/reportHistory.js';
+import { fetchReports } from '../assistant/reportsApi.js';
 
 import './Dashboard.css';
 
@@ -79,9 +82,9 @@ const METRICS = [
   },
   {
     icon: Database,
-    value: 'Local',
+    value: 'Cloud',
     label: 'Report storage',
-    description: 'Synthetic browser history'
+    description: 'Supabase-backed report history'
   },
   {
     icon: AudioLines,
@@ -1006,29 +1009,86 @@ function SampleReport() {
 // ==========================================
 
 function ReportHistory({ userId, full = false }) {
-  const [history, setHistory] = useState({ owner: null, records: [], error: '' });
+  const {
+    isLoaded,
+    isSignedIn,
+    getToken,
+    userId: authUserId,
+    sessionId,
+  } = useAuth();
+
+  const [history, setHistory] = useState(null);
+  const [offset, setOffset] = useState(0);
+  const [revision, setRevision] = useState(0);
   const [exporting, setExporting] = useState('');
   const [exportError, setExportError] = useState('');
+
+  const limit = full ? 50 : 3;
+  const authorized = Boolean(
+    isLoaded && isSignedIn && userId && authUserId === userId
+  );
+
   useEffect(() => {
-    function refresh() {
-      if (!userId) return;
+    if (!authorized) return;
+
+    const controller = new AbortController();
+    const request = { owner: userId, sessionId, offset, limit, revision };
+
+    async function refresh() {
       try {
-        setHistory({ owner: userId, records: readReportHistory(userId), error: '' });
-      } catch {
-        setHistory({ owner: userId, records: [], error: 'Could not read browser report history.' });
+        const data = await fetchReports(getToken, {
+          limit,
+          offset,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        setHistory({
+          ...request,
+          records: data.reports,
+          nextOffset: data.next_offset,
+          error: '',
+        });
+      } catch (err) {
+        if (controller.signal.aborted) return;
+
+        setHistory({
+          ...request,
+          records: [],
+          nextOffset: null,
+          error: err.message || 'Could not load report history.',
+        });
       }
     }
+
     refresh();
-    window.addEventListener(HISTORY_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(HISTORY_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [userId]);
-  const records = history.owner === userId ? history.records : [];
-  const error = history.owner === userId ? history.error : '';
-  const visible = full ? records : records.slice(0, 3);
+    return () => controller.abort();
+  }, [authorized, userId, sessionId, getToken, limit, offset, revision]);
+
+  const current =
+    authorized &&
+    history?.owner === userId &&
+    history?.sessionId === sessionId &&
+    history?.offset === offset &&
+    history?.limit === limit &&
+    history?.revision === revision;
+
+  const loading = !isLoaded || (authorized && !current);
+  const records = current ? history.records : [];
+  const nextOffset = current ? history.nextOffset : null;
+  const error = current
+    ? history.error
+    : isLoaded && !authorized
+      ? 'Please sign in to access your reports.'
+      : '';
+
+  function refreshHistory() {
+    setExportError('');
+    setOffset(0);
+    setRevision(value => value + 1);
+  }
+
   async function exportSaved(record, format) {
     if (exporting) return;
     setExporting(`${record.session_id}:${format}`);
@@ -1046,23 +1106,43 @@ function ReportHistory({ userId, full = false }) {
       <div className="db-card-heading">
         <div>
           <h2>{full ? 'Crop report history' : 'Recent crop reports'}</h2>
-          <p>{records.length} confirmed {records.length === 1 ? 'report' : 'reports'} saved on this browser.</p>
+          <p>
+            {loading
+              ? 'Loading crop reports...'
+              : error
+                ? 'Report history unavailable.'
+                : `${records.length} confirmed ${records.length === 1 ? 'report' : 'reports'} displayed.`}
+          </p>
         </div>
         <Link to={full ? '/dashboard?view=voice' : '/dashboard?view=reports'} className="db-btn db-btn-primary">
           {full ? 'New voice report' : 'View all reports'} <ChevronRight size={17}/>
         </Link>
       </div>
-      <p className="db-small">Synthetic demo only. Browser-local history is not synced to the database or other devices.</p>
+      <p className="db-small">
+        Synthetic demo only. Confirmed reports are retrieved securely through
+        your authenticated account.
+      </p>
+      <button
+        type="button"
+        className="db-btn db-btn-outline"
+        onClick={refreshHistory}
+        disabled={loading || !authorized}
+      >
+        <RotateCcw size={16} /> Refresh reports
+      </button>
+      {loading && (
+        <p className="db-small" role="status">Loading your crop reports...</p>
+      )}
       {error && <p role="alert" className="db-small">{error}</p>}
       {exportError && <p role="alert" className="db-small">{exportError}</p>}
-      {!error && records.length === 0 && <div className="db-empty">
+      {!loading && !error && records.length === 0 && offset === 0 && <div className="db-empty">
         <span className="db-empty-icon"><ClipboardList size={30}/></span>
         <h3>No confirmed reports yet</h3>
-        <p>Complete all six fields and say Yes to confirm. Your report will appear here automatically.</p>
+        <p>Complete all six fields and say Yes to confirm. Successfully stored reports will appear here.</p>
         <Link to="/dashboard?view=voice" className="db-btn db-btn-primary"><Mic size={17}/> Create a voice report</Link>
       </div>}
-      {visible.map(record => (
-        <article className="db-card" key={record.session_id} style={{marginTop: 14}}>
+      {records.map(record => (
+        <article className="db-card" key={`${record.session_id}:${record.saved_at}`} style={{marginTop: 14}}>
           <div className="db-card-heading">
             <div>
               <h2>{record.report.crop}</h2>
@@ -1085,6 +1165,33 @@ function ReportHistory({ userId, full = false }) {
           </details>
         </article>
       ))}
+      {full && !loading && !error && (
+        <>
+          {offset > 0 && records.length === 0 && (
+            <p className="db-small">No reports on this page. Return to the previous page or refresh.</p>
+          )}
+          <div className="db-report-actions">
+            <button
+              type="button"
+              className="db-btn db-btn-outline"
+              disabled={offset === 0}
+              onClick={() => setOffset(value => Math.max(0, value - limit))}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="db-btn db-btn-outline"
+              disabled={nextOffset === null}
+              onClick={() => {
+                if (nextOffset !== null) setOffset(nextOffset);
+              }}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -1543,7 +1650,7 @@ export default function Dashboard() {
               <CropAssistant key={user?.id} embedded />
             </div>
           ) : isReportsView ? (
-            <ReportHistory key={user?.id} userId={user?.id} full />
+            <ReportHistory key={`reports:${user?.id}`} userId={user?.id} full />
           ) : (
             <>
 
@@ -1571,8 +1678,8 @@ export default function Dashboard() {
 
                   Use synthetic farmer information
                   only. Live voice processing is available for testing
-                  in the voice assistant. Confirmed synthetic reports are stored
-                  in this browser. Server database storage is pending.
+                  in the voice assistant. Confirmed synthetic reports can be stored
+                  in the server database when persistence is enabled.
 
                 </p>
 
@@ -1599,7 +1706,7 @@ export default function Dashboard() {
 
               {/* REPORT HISTORY */}
 
-              <ReportHistory key={user?.id} userId={user?.id} />
+              <ReportHistory key={`overview:${user?.id}`} userId={user?.id} />
 
 
               {/* OUTBREAK ESCALATION */}
