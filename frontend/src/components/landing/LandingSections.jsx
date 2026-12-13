@@ -35,8 +35,39 @@ function Wave({ active = false }) {
 function Fields({area=2}) {
   return <dl className="ax-fields">{fieldRows(area).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
+// Shared amber warning card for the public landing page only.
+function WarningCard({ title, children, large = false }) {
+  const Icon = large ? ShieldCheck : CircleAlert;
+
+  return (
+    <div
+      className={`ax-warning${large ? ' ax-warning-large' : ''}`}
+      style={{
+        background: '#fffae6',
+        border: '1px solid #e9d08b',
+        borderLeft: '4px solid #d6a321',
+        color: '#805500',
+      }}
+    >
+      <Icon
+        size={large ? 28 : 23}
+        aria-hidden="true"
+        style={{ color: '#a97508', flexShrink: 0 }}
+      />
+      <div>
+        <strong style={{ color: '#805500' }}>{title}</strong>
+        <p style={{ color: '#86651c' }}>{children}</p>
+      </div>
+    </div>
+  );
+}
+
 function Warning() {
-  return <div className="ax-warning"><CircleAlert size={23}/><div><strong>Contact your local agriculture officer now.</strong><p>Whole-plot yellowing is an illustrative challenge warning sign. The final escalation rules need cited agricultural guidelines.</p></div></div>;
+  return (
+    <WarningCard title="Contact your local agriculture officer now.">
+      Whole-plot yellowing is an illustrative challenge warning sign. The final escalation rules need cited agricultural guidelines.
+    </WarningCard>
+  );
 }
 export function Hero({startPath, reduceMotion = false}) {
   return <section className="ax-hero ax-container"><div className="ax-hero-copy"><span className="ax-kicker"><Leaf size={15}/> AGRICULTURE, IN YOUR OWN WORDS</span><h1>Every field has a story.<br/><em>Speak yours.</em></h1><p>Turn spoken crop concerns into structured field reports. Review them aloud, correct details by voice and know when to seek agricultural assistance.</p><div className="ax-actions"><Link className="ax-btn ax-btn-solid" to={startPath}><Mic size={19}/> Start voice reporting <ArrowRight size={17}/></Link><a className="ax-btn ax-btn-outline" href="#demo">Explore the demo</a></div><div className="ax-hero-facts"><span><strong>10</strong> target voice languages</span><span><strong>6</strong> required report fields</span><span><strong>Voice-first</strong> reporting</span></div></div><HeroAnimation reduceMotion={reduceMotion}/></section>;
@@ -71,7 +102,7 @@ export function LanguageShowcase(){const [selected,setSelected]=useState('mr');c
 export function HowItWorks(){return <section id="how-it-works" className="ax-section ax-container"><Heading label="THE FARMER JOURNEY" title="Four simple steps."/><div className="ax-four">{[[Mic,'Speak','Describe the crop concern naturally.'],[ClipboardList,'Build','Collect missing report details.'],[Volume2,'Review','Hear the report and correct it by voice.'],[ShieldCheck,'Act','Follow any immediate officer referral and confirm the report.']].map(([Icon,title,text],i)=><article className="ax-card ax-step" key={title}><span className="ax-step-num">0{i+1}</span><Icon size={28}/><h3>{title}</h3><p>{text}</p></article>)}</div><p className="ax-note">Escalation should occur as soon as a warning sign is recognized, even before the report is complete.</p></section>;}
 export function CropExplorer(){const [index,setIndex]=useState(0);const crop=CROPS[index];return <section className="ax-section ax-container"><Heading label="CROP EXPLORER" title="Explore a synthetic field scenario.">Choose a crop to see the type of information Aethrix is designed to collect.</Heading><div className="ax-crop-tabs" role="group" aria-label="Select crop">{CROPS.map((c,i)=><button className={`ax-card ax-crop${i===index?' ax-selected':''}`} key={c.name} type="button" aria-pressed={i===index} onClick={()=>setIndex(i)}><span aria-hidden="true">{c.symbol}</span><strong>{c.name}</strong><small lang="mr">{c.local}</small></button>)}</div><div className="ax-card ax-crop-result" aria-live="polite"><div><span className="ax-kicker">{crop.name.toUpperCase()} · SAMPLE</span><blockquote>“{crop.sentence}”</blockquote></div><div><strong>Reporting next step</strong><p>{crop.note}</p></div></div></section>;}
 export function ReportPreview(){const [expanded,setExpanded]=useState(true);return <section className="ax-section ax-container"><div className="ax-two ax-align-center"><Heading label="REPORT PREVIEW" title="Six details, clearly organized.">A structured report keeps observations separate from assumptions. Missing fields stay blank until the farmer supplies them.</Heading><article className="ax-card"><div className="ax-card-top"><div><span className="ax-kicker">SYNTHETIC REPORT</span><h3>Field observation</h3></div><button className="ax-btn ax-btn-outline" type="button" aria-expanded={expanded} aria-controls="ax-preview-fields" onClick={()=>setExpanded(v=>!v)}>{expanded?'Collapse':'Expand'}</button></div>{expanded&&<div id="ax-preview-fields"><Fields area={5}/><Warning/></div>}</article></div></section>;}
-export function EscalationShowcase(){return <section className="ax-section ax-container"><Heading label="OUTBREAK AWARENESS" title="Don't wait for the report to be complete.">These three signs are examples from the challenge brief, not a validated diagnostic or escalation list.</Heading><div className="ax-three">{[['Whole-plot yellowing','Leaves are turning yellow throughout the plot.'],['Sudden wilting','A sudden, widespread change in plant condition is reported.'],['Pest swarm','A farmer reports a swarm or unusually extensive pest presence.']].map(([title,text])=><article className="ax-card" key={title}><CircleAlert size={25}/><h3>{title}</h3><p>{text}</p></article>)}</div><div className="ax-warning ax-warning-large"><ShieldCheck size={28}/><div><strong>Timely Action. Better Crop Protection.</strong><p>If you notice serious or widespread crop symptoms, contact your local agriculture officer promptly. Aethrix helps you document the problem and seek appropriate expert assistance.</p></div></div></section>;}
+export function EscalationShowcase(){return <section className="ax-section ax-container"><Heading label="OUTBREAK AWARENESS" title="Don't wait for the report to be complete.">These three signs are examples from the challenge brief, not a validated diagnostic or escalation list.</Heading><div className="ax-three">{[['Whole-plot yellowing','Leaves are turning yellow throughout the plot.'],['Sudden wilting','A sudden, widespread change in plant condition is reported.'],['Pest swarm','A farmer reports a swarm or unusually extensive pest presence.']].map(([title,text])=><article className="ax-card" key={title}><CircleAlert size={25}/><h3>{title}</h3><p>{text}</p></article>)}</div><WarningCard large title="Timely Action. Better Crop Protection.">If you notice serious or widespread crop symptoms, contact your local agriculture officer promptly. Aethrix helps you document the problem and seek appropriate expert assistance.</WarningCard></section>;}
 export function AIArchitecture(){return <section id="technology" className="ax-section ax-container"><Heading label="TECHNOLOGY" title="Three voice models. One reporting workflow.">Planned Gnani API Platform integration, using server-side credentials.</Heading><div className="ax-pipeline">{[['01','LISTEN','Prisma v3.0','Streaming speech-to-text','prisma-v3.0'],['02','UNDERSTAND','Evon v3.5','Structured extraction and corrections','evon-v3.5'],['03','CHECK','Aethrix rule engine','Guideline-based referral decision','Rules pending validation'],['04','RESPOND','Timbre v3.0','Spoken read-back and guidance','timbre-v3.0']].map(([num,label,title,text,model])=><article key={num} className="ax-card ax-dark"><small>{num} / {label}</small><h3>{title}</h3><p>{text}</p><code>{model}</code></article>)}</div><p className="ax-note">Live speech processing, rule validation and backend integration are not implemented by this landing page.</p></section>;}
 export function Accessibility({largeText,setLargeText,highContrast,setHighContrast,reduceMotion,setReduceMotion}){return <section className="ax-section ax-container"><div className="ax-two ax-align-center"><Heading label="ACCESSIBILITY" title="Make the page work for you.">Try display options for readability. The page also respects the device's reduced-motion setting.</Heading><div className="ax-card ax-access">{[['Larger text',largeText,setLargeText],['High contrast',highContrast,setHighContrast],['Reduce animations',reduceMotion,setReduceMotion]].map(([label,value,set])=><label key={label}><span>{label}</span><input type="checkbox" checked={value} onChange={e=>set(e.target.checked)}/></label>)}<small>Changes apply to this landing page during the current visit.</small></div></div></section>;}
 export function ResponsibleAI(){return <section className="ax-section ax-container"><div className="ax-card ax-dark ax-responsible"><ShieldCheck size={36}/><div><span className="ax-kicker">RESPONSIBLE AI</span><h2>Helpful guidance, clear boundaries.</h2><p>Use synthetic farmer and crop data only. Aethrix does not diagnose diseases, prescribe pesticides, recommend doses or offer treatment advice. Do not upload personal or confidential information. For actual concerns, seek agricultural extension assistance.</p><Link className="ax-text-link" to="/privacy">Privacy page <ArrowRight size={16}/></Link></div></div></section>;}

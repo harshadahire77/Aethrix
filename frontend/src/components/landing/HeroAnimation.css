@@ -1,20 +1,34 @@
 
-/* AETHRIX — CINEMATIC HERO ANIMATION */
+/* ==========================================
+   AETHRIX — SMOOTH HERO ANIMATION
+========================================== */
 
-.ax-site .ax-growth-art {
-  aspect-ratio: 716 / 534;
-
+.ax-site .ha-container {
   position: relative;
   isolation: isolate;
+
+  width: 100%;
+  min-width: 0;
+
+  aspect-ratio: 4 / 3;
+
   overflow: hidden;
 
-  background: #203b2b;
+  background: #dce8ce;
+  border-radius: 26px;
+
+  box-shadow: 0 18px 45px #234b3515;
 }
 
-/* VIDEO AND FALLBACK IMAGE */
 
-.ax-site .ax-growth-media {
+/* ==========================================
+   VIDEO ANIMATION
+========================================== */
+
+.ha-video {
   position: absolute;
+  z-index: 1;
+
   inset: 0;
 
   display: block;
@@ -24,46 +38,335 @@
 
   object-fit: cover;
   object-position: center;
-}
 
-.ax-site .ax-growth-video {
-  z-index: 1;
+  opacity: 0;
+
+  transition: opacity 500ms ease-in-out;
+
   pointer-events: none;
 }
 
-/* FLOATING INFORMATION CARDS */
-
-.ax-site .ax-growth-art .ax-art-card,
-.ax-site .ax-growth-art .ax-art-caption {
-  z-index: 3;
+.ha-video.ha-visible {
+  opacity: 1;
 }
 
-/* MOBILE RESPONSIVE DESIGN */
 
-@media (max-width: 480px) {
+/* ==========================================
+   FALLBACK ILLUSTRATION
+========================================== */
 
-  .ax-site .ax-growth-art .ax-art-caption {
+.ha-fallback {
+  position: absolute;
+  z-index: 0;
+
+  inset: 0;
+
+  overflow: hidden;
+
+  background: linear-gradient(
+    165deg,
+    #edf0da,
+    #cbdcbb
+  );
+}
+
+
+/* SUN */
+
+.ha-sun {
+  position: absolute;
+
+  top: 13%;
+  right: 15%;
+
+  width: 23%;
+  aspect-ratio: 1;
+
+  background: #f4d68c;
+
+  border-radius: 50%;
+}
+
+
+/* LANDSCAPE */
+
+.ha-hill {
+  position: absolute;
+
+  width: 120%;
+  height: 57%;
+
+  border-radius: 50% 50% 0 0;
+}
+
+.ha-hill-back {
+  bottom: -5%;
+  left: -35%;
+
+  background: #91ab79;
+
+  transform: rotate(12deg);
+}
+
+.ha-hill-front {
+  bottom: -17%;
+  right: -30%;
+
+  background: #356347;
+
+  transform: rotate(-12deg);
+}
+
+
+/* PLANT */
+
+.ha-plant {
+  position: absolute;
+
+  top: 25%;
+  left: 34%;
+
+  width: 32%;
+
+  color: #f5f5df;
+}
+
+.ha-plant svg {
+  display: block;
+
+  width: 100%;
+  height: auto;
+}
+
+
+/* ==========================================
+   PROJECT CAPTION
+========================================== */
+
+.ha-caption {
+  position: absolute;
+  z-index: 2;
+
+  top: 16px;
+  right: 16px;
+
+  padding: 9px 13px;
+
+  background: #193a29;
+  color: #fffefa;
+
+  border-radius: 7px;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  line-height: 1.5;
+}
+
+
+/* ==========================================
+   FLOATING INFORMATION CARD
+========================================== */
+
+.ha-info-card {
+  position: absolute;
+  z-index: 2;
+
+  left: 18px;
+  bottom: 18px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  max-width: calc(100% - 36px);
+
+  padding: 14px;
+
+  background: #fffefa;
+  color: #193a29;
+
+  border: 1px solid #ffffff80;
+  border-radius: 13px;
+
+  box-shadow: 0 8px 25px #193a2925;
+}
+
+
+/* AUDIO ICON */
+
+.ha-audio-icon {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  background: #e7eddd;
+  color: #234b35;
+
+  border-radius: 10px;
+}
+
+
+/* INFORMATION CONTENT */
+
+.ha-info-content {
+  min-width: 0;
+}
+
+.ha-info-card strong {
+  display: block;
+
+  color: #193a29;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  line-height: 1.5;
+}
+
+.ha-info-card small {
+  display: block;
+
+  margin-top: 4px;
+
+  color: #68766b;
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+
+/* ==========================================
+   TABLET RESPONSIVENESS
+========================================== */
+
+@media (max-width: 900px) {
+
+  .ax-site .ha-container {
+    width: 100%;
+
+    border-radius: 22px;
+  }
+
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVENESS
+========================================== */
+
+@media (max-width: 600px) {
+
+  .ax-site .ha-container {
+    aspect-ratio: 4 / 3;
+
+    border-radius: 18px;
+  }
+
+  .ha-caption {
     top: 10px;
     right: 10px;
+
+    padding: 7px 10px;
+
+    font-size: 9px;
   }
 
-  .ax-site .ax-growth-art .ax-art-card {
-    padding: 9px;
-    gap: 8px;
+  .ha-info-card {
+    left: 10px;
+    bottom: 10px;
+
+    gap: 9px;
+
+    max-width: calc(100% - 20px);
+
+    padding: 10px;
+
+    border-radius: 10px;
+  }
+
+  .ha-info-card strong {
+    font-size: 12px;
+  }
+
+  .ha-info-card small {
+    font-size: 10px;
+  }
+
+  .ha-audio-icon {
+    width: 36px;
+    height: 36px;
+
+    border-radius: 8px;
+  }
+
+  .ha-audio-icon svg {
+    width: 21px;
+    height: 21px;
   }
 
 }
 
-/* REDUCED MOTION ACCESSIBILITY */
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================== */
 
 @media (prefers-reduced-motion: reduce) {
 
-  .ax-site .ax-growth-video {
+  .ha-video {
     display: none;
+
+    transition: none;
   }
 
 }
 
-.ax-site.ax-no-motion .ax-growth-video {
-  display: none;
+/* ==========================================
+   INSTANT POSTER AND SMOOTH VIDEO LOADING
+========================================== */
+
+.ha-poster {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+
+  pointer-events: none;
+}
+
+.ha-video {
+  z-index: 1;
+
+  opacity: 0;
+
+  transition: opacity 180ms ease-out;
+}
+
+.ha-video.ha-visible {
+  opacity: 1;
+}
+
+.ha-caption,
+.ha-info-card {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ha-video {
+    display: none;
+    transition: none;
+  }
 }

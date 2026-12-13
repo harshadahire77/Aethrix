@@ -1,352 +1,107 @@
-
 import { SignUp as ClerkSignUp } from '@clerk/react';
 import { Link } from 'react-router-dom';
-
-import {
-  ArrowLeft,
-  Sprout,
-  Mic,
-  Globe2,
-  ClipboardCheck,
-  ShieldCheck,
-  Leaf
-} from 'lucide-react';
-
+import { ArrowLeft, Sprout, Mic, Globe2, ClipboardCheck, ShieldCheck, Leaf } from 'lucide-react';
 import './Auth.css';
-
-// ==========================================
-// AETHRIX — REGISTRATION FEATURES
-// ==========================================
+import './AuthResponsive.css';
 
 const features = [
-  {
-    icon: Mic,
-    title: 'Voice-first reporting',
-    description:
-      'Describe crop problems naturally without typing.'
-  },
-  {
-    icon: Globe2,
-    title: 'Your language, your voice',
-    description:
-      'Designed for ten regional and supported languages.'
-  },
-  {
-    icon: ClipboardCheck,
-    title: 'Structured field reports',
-    description:
-      'Turn spoken crop information into organized reports.'
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Timely agricultural assistance',
-    description:
-      'Recognize outbreak warning signs and know when to contact an agriculture officer.'
-  }
+  { icon: Mic, title: 'Voice-first reporting', description: 'Describe crop concerns naturally.' },
+  { icon: Globe2, title: 'Your language, your voice', description: 'Ten target languages and code-mixing.' },
+  { icon: ClipboardCheck, title: 'Structured field reports', description: 'Review and correct field details.' },
+  { icon: ShieldCheck, title: 'Timely assistance', description: 'Recognize warning signs and seek officer referral.' },
 ];
 
+const appearance = {
+  variables: {
+    colorPrimary: '#234b35',
+    colorBackground: '#fffefa',
+    colorInputBackground: '#f7f6f0',
+    colorInputText: '#193a29',
+    borderRadius: '0.65rem',
+  },
+  elements: {
+    rootBox: { width: '100%', maxWidth: '420px', margin: '0 auto' },
+    cardBox: { width: '100%', maxWidth: '420px', boxShadow: '0 12px 40px #204b350d' },
+    card: { padding: '20px 22px', gap: '14px' },
+    headerTitle: { fontSize: '1.25rem', lineHeight: '1.3' },
+    headerSubtitle: { fontSize: '0.875rem' },
+    socialButtons: { gap: '8px' },
+    formFieldInput: { minHeight: '42px', fontSize: '16px' },
+    formButtonPrimary: { minHeight: '44px' },
+    footer: { padding: '10px 16px' },
+  },
+};
 
-// ==========================================
-// SIGN-UP PAGE
-// ==========================================
-
-function SignUp() {
+export default function SignUp() {
   return (
-    <main className="auth-page">
-
-      {/* ==================================
-          BRAND PANEL
-      ================================== */}
-
-      <section className="auth-brand-panel">
-
-        <Link
-          to="/"
-          className="auth-brand"
-          aria-label="Aethrix home"
-        >
-          <span className="auth-brand-icon">
-            <Sprout size={28} />
-          </span>
-
-          <span>
-            AETHRIX
-
-            <small>
-              VOICE FOR THE FIELD
-            </small>
-          </span>
+    <main className="ax-auth-page">
+      <section className="ax-auth-brand-panel" aria-label="About Aethrix">
+        <Link to="/" className="ax-auth-brand" aria-label="Aethrix home">
+          <span className="ax-auth-brand-icon"><Sprout size={28} /></span>
+          <span>AETHRIX<small>VOICE FOR THE FIELD</small></span>
         </Link>
 
-
-        {/* BRAND CONTENT */}
-
-        <div className="auth-brand-content">
-
-          <div className="auth-eyebrow">
-            <Leaf size={16} />
-
-            INTELLIGENCE ROOTED IN AGRICULTURE
+        <div className="ax-auth-brand-content">
+          <span className="ax-auth-eyebrow"><Leaf size={15} /> INTELLIGENCE ROOTED IN AGRICULTURE</span>
+          <h1>Better reporting.<br />Stronger farms.<br /><em>One voice at a time.</em></h1>
+          <p className="ax-auth-description">Join Aethrix to report crop concerns, review field information and seek timely agricultural assistance.</p>
+          <div className="ax-auth-features">
+            {features.map(({ icon: Icon, title, description }) => (
+              <article className="ax-auth-feature" key={title}>
+                <span className="ax-auth-feature-icon"><Icon size={20} /></span>
+                <div><h3>{title}</h3><p>{description}</p></div>
+              </article>
+            ))}
           </div>
-
-          <h1>
-            Better reporting.
-
-            <br />
-
-            Stronger farms.
-
-            <br />
-
-            <em>One voice at a time.</em>
-          </h1>
-
-          <p className="auth-brand-description">
-            Join Aethrix and explore a smarter
-            way to report crop-health problems,
-            review field information and seek
-            timely agricultural assistance.
-          </p>
-
-
-          {/* PLATFORM FEATURES */}
-
-          <div className="auth-features">
-
-            {features.map(feature => {
-
-              const Icon = feature.icon;
-
-              return (
-                <article
-                  className="auth-feature"
-                  key={feature.title}
-                >
-
-                  <div className="auth-feature-icon">
-                    <Icon size={22} />
-                  </div>
-
-                  <div>
-
-                    <h3>
-                      {feature.title}
-                    </h3>
-
-                    <p>
-                      {feature.description}
-                    </p>
-
-                  </div>
-
-                </article>
-              );
-            })}
-
-          </div>
-
         </div>
 
-
-        {/* AGRICULTURAL BACKGROUND ART */}
-
-        <div
-          className="auth-field-art"
-          aria-hidden="true"
-        >
-
-          <svg
-            viewBox="0 0 600 240"
-            fill="none"
-            preserveAspectRatio="none"
-          >
-
-            <circle
-              cx="470"
-              cy="50"
-              r="32"
-              fill="#d7b66d"
-              opacity="0.8"
-            />
-
-            <path
-              d="M0 145 Q150 25 300 145 Q450 35 600 115 V240 H0Z"
-              fill="#50775a"
-            />
-
-            <path
-              d="M0 175 Q150 85 300 175 T600 145 V240 H0Z"
-              fill="#3b6449"
-            />
-
-            <path
-              d="M0 205 Q200 130 600 210 V240 H0Z"
-              fill="#294f38"
-            />
-
-            <path
-              d="M0 235 Q200 160 600 235"
-              stroke="#91ab7c"
-              strokeWidth="2"
-              opacity="0.5"
-            />
-
-            <path
-              d="M310 188V95 M310 145Q260 140 252 104Q295 103 310 145 M310 120Q330 75 370 80Q365 115 310 120"
-              stroke="#c1d0a9"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
+        <div className="ax-auth-field-art" aria-hidden="true">
+          <svg viewBox="0 0 600 240" fill="none" preserveAspectRatio="none">
+            <circle cx="470" cy="50" r="32" fill="#d7b66d" opacity="0.8" />
+            <path d="M0 145 Q150 25 300 145 Q450 35 600 115 V240 H0Z" fill="#50775a" />
+            <path d="M0 175 Q150 85 300 175 T600 145 V240 H0Z" fill="#3b6449" />
+            <path d="M0 205 Q200 130 600 210 V240 H0Z" fill="#294f38" />
+            <path d="M0 235 Q200 160 600 235" stroke="#91ab7c" strokeWidth="2" opacity="0.5" />
+            <path d="M310 188V95 M310 145Q260 140 252 104Q295 103 310 145 M310 120Q330 75 370 80Q365 115 310 120" stroke="#c1d0a9" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-
         </div>
-
-
-        {/* BRAND FOOTER */}
-
-        <div className="auth-brand-footer">
-          Hack Odisha 6.0 · PS1 Agriculture
-        </div>
-
+        <footer className="ax-auth-brand-footer">Hack Odisha 6.0 · PS1 Agriculture</footer>
       </section>
 
+      <section className="ax-auth-form-panel" aria-label="Create your Aethrix account">
+        <header className="ax-auth-form-top">
+          <Link to="/" className="ax-auth-back"><ArrowLeft size={17} /> Back to home</Link>
+          <Link to="/" className="ax-auth-mobile-brand" aria-label="Aethrix home"><Sprout size={23} /> AETHRIX</Link>
+        </header>
 
-      {/* ==================================
-          REGISTRATION PANEL
-      ================================== */}
-
-      <section className="auth-form-panel">
-
-        <div className="auth-form-top">
-
-          <Link
-            to="/"
-            className="auth-back-link"
-          >
-            <ArrowLeft size={18} />
-
-            Back to home
-          </Link>
-
-          <div className="auth-mobile-brand">
-            <Sprout size={24} />
-
-            AETHRIX
+        <div className="ax-auth-form-content">
+          <div className="ax-auth-form-stack">
+            <nav className="ax-auth-tabs" aria-label="Account navigation">
+              <Link to="/sign-in" >Sign in</Link>
+              <Link to="/sign-up" aria-current="page">Create account</Link>
+            </nav>
+            <div className="ax-auth-clerk-wrapper">
+              <ClerkSignUp
+                routing="path"
+                path="/sign-up"
+                signInUrl="/sign-in"
+                signInFallbackRedirectUrl="/dashboard"
+                fallbackRedirectUrl="/dashboard"
+                appearance={appearance}
+              />
+            </div>
+            <div className="ax-auth-safety-note">
+              <ShieldCheck size={17} aria-hidden="true" />
+              <p>Hackathon prototype. Use synthetic farmer and crop information only. No confidential field data. Reporting and referral, not diagnosis or treatment.</p>
+            </div>
           </div>
-
         </div>
 
-
-        <div className="auth-form-content">
-
-          {/* WELCOME TEXT */}
-
-          <div className="auth-welcome">
-
-            <span className="auth-welcome-label">
-              GET STARTED WITH AETHRIX
-            </span>
-
-            <h2>
-              Let's grow together.
-            </h2>
-
-            <p>
-              Create your account and explore
-              the Aethrix agricultural voice
-              assistant.
-            </p>
-
-          </div>
-
-
-          {/* ==================================
-              CLERK SIGN-UP COMPONENT
-          ================================== */}
-
-          <div className="auth-clerk-wrapper">
-
-            <ClerkSignUp
-
-              routing="path"
-
-              path="/sign-up"
-
-              signInUrl="/sign-in"
-
-              fallbackRedirectUrl="/dashboard"
-
-              signInFallbackRedirectUrl="/dashboard"
-
-              appearance={{
-                elements: {
-                  rootBox: {
-                    width: '100%',
-                    maxWidth: '420px'
-                  },
-
-                  cardBox: {
-                    width: '100%',
-                    maxWidth: '420px'
-                  }
-                }
-              }}
-
-            />
-
-          </div>
-
-
-          {/* SYNTHETIC DATA NOTICE */}
-
-          <div className="auth-safety-note">
-
-            <ShieldCheck size={19} />
-
-            <p>
-              Hackathon prototype. Use synthetic
-              farmer and crop information only.
-              Do not submit confidential field data.
-              Aethrix provides reporting and
-              referral support, not crop diagnosis
-              or treatment recommendations.
-            </p>
-
-          </div>
-
-        </div>
-
-
-        {/* ==================================
-            AUTHENTICATION FOOTER
-        ================================== */}
-
-        <footer className="auth-form-footer">
-
-          <span>
-            © {new Date().getFullYear()} Aethrix
-          </span>
-
-          <div>
-
-            <Link to="/about">
-              About
-            </Link>
-
-            <Link to="/privacy">
-              Privacy
-            </Link>
-
-          </div>
-
+        <footer className="ax-auth-form-footer">
+          <span>© {new Date().getFullYear()} Aethrix</span>
+          <div><Link to="/about">About</Link><Link to="/privacy">Privacy</Link></div>
         </footer>
-
       </section>
-
     </main>
   );
 }
-
-export default SignUp;

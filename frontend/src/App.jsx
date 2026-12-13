@@ -61,10 +61,6 @@ const Dashboard = lazy(() =>
   import('./pages/dashboard/Dashboard.jsx')
 );
 
-const CropAssistant = lazy(() =>
-  import('./pages/assistant/CropAssistant.jsx')
-);
-
 
 // ==========================================
 // PAGE LOADING COMPONENT
@@ -106,6 +102,25 @@ function PageLoader() {
 
 
 // ==========================================
+// SAFE AUTHENTICATION REDIRECTS
+// ==========================================
+
+const AUTH_REDIRECTS = new Map([
+  ['/dashboard', '/dashboard'],
+
+  ['/assistant', '/dashboard?view=voice'],
+
+  ['/reports', '/dashboard?view=reports'],
+
+  ['/dashboard?view=voice', '/dashboard?view=voice'],
+
+  ['/dashboard?view=reports', '/dashboard?view=reports'],
+
+  ['/profile', '/profile']
+]);
+
+
+// ==========================================
 // PUBLIC ONLY ROUTE
 // ==========================================
 
@@ -125,19 +140,18 @@ function PublicOnlyRoute({ children }) {
 
   if (isSignedIn) {
 
-    const requestedPath = location.state?.from;
+    const from = location.state?.from;
 
-    const allowedPaths = [
-      '/dashboard',
-      '/assistant',
-      '/reports',
-      '/profile'
-    ];
+    const requestedPath =
+      typeof from === 'string'
+        ? from
+        : from?.pathname
+          ? `${from.pathname}${from.search || ''}`
+          : '/dashboard';
 
     const safeRedirect =
-      allowedPaths.includes(requestedPath)
-        ? requestedPath
-        : '/dashboard';
+      AUTH_REDIRECTS.get(requestedPath) ||
+      '/dashboard';
 
     return (
       <Navigate
@@ -363,53 +377,46 @@ function App() {
 
 
         {/* ==================================
-            CROP HEALTH VOICE ASSISTANT
+            VOICE ASSISTANT REDIRECT
         ================================== */}
 
         <Route
           path="/assistant"
           element={
-            <ProtectedRoute>
-              <CropAssistant />
-            </ProtectedRoute>
+            <Navigate
+              to="/dashboard?view=voice"
+              replace
+            />
           }
         />
 
 
         {/* ==================================
-            CROP REPORT HISTORY
+            CROP REPORT HISTORY REDIRECT
         ================================== */}
 
         <Route
           path="/reports"
           element={
-            <ProtectedRoute>
-
-              <UpcomingPage
-                title="Crop report history"
-                description="Your confirmed crop-health reports will appear here after database integration."
-              />
-
-            </ProtectedRoute>
+            <Navigate
+              to="/dashboard?view=reports"
+              replace
+            />
           }
         />
 
 
         {/* ==================================
-            INDIVIDUAL REPORT DETAILS
+            INDIVIDUAL REPORT REDIRECT
         ================================== */}
 
         <Route
           path="/reports/:id"
           element={
-            <ProtectedRoute>
-
-              <UpcomingPage
-                title="Crop report details"
-                description="Individual report viewing will be available after the report retrieval API is connected."
-              />
-
-            </ProtectedRoute>
+            <Navigate
+              to="/dashboard?view=reports"
+              replace
+            />
           }
         />
 
@@ -425,7 +432,7 @@ function App() {
 
               <UpcomingPage
                 title="Account settings"
-                description="Account management will be integrated with Clerk."
+                description="Manage your account using the account settings available in your dashboard."
               />
 
             </ProtectedRoute>

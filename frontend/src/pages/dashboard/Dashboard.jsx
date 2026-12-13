@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -7,7 +6,7 @@ import {
   UserButton
 } from '@clerk/react';
 
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import {
   Sprout,
@@ -37,6 +36,8 @@ import {
 } from 'lucide-react';
 
 import DashboardGrowth from './DashboardGrowth.jsx';
+import CropAssistant, { downloadConfirmedReport } from '../assistant/CropAssistant.jsx';
+import { REPORT_FIELDS, HISTORY_EVENT, readReportHistory } from '../assistant/reportHistory.js';
 
 import './Dashboard.css';
 
@@ -78,15 +79,15 @@ const METRICS = [
   },
   {
     icon: Database,
-    value: 'Pending',
+    value: 'Local',
     label: 'Report storage',
-    description: 'Database integration'
+    description: 'Synthetic browser history'
   },
   {
     icon: AudioLines,
-    value: 'Demo',
+    value: 'Voice',
     label: 'Workspace mode',
-    description: 'Synthetic conversations'
+    description: 'Synthetic test conversations'
   }
 ];
 
@@ -121,7 +122,9 @@ const WARNING_SIGNS = [
 function Sidebar({
   open,
   close,
-  openProfile
+  openProfile,
+  isVoiceView,
+  isReportsView
 }) {
 
   const { signOut } = useClerk();
@@ -229,24 +232,23 @@ function Sidebar({
 
           {/* OVERVIEW */}
 
-          <a
-            href="#overview"
-            className="db-nav-link db-nav-active"
+          <Link
+            to="/dashboard"
+            className={`db-nav-link${!isVoiceView && !isReportsView ? ' db-nav-active' : ''}`}
+            aria-current={!isVoiceView && !isReportsView ? 'page' : undefined}
             onClick={close}
           >
-
             <LayoutDashboard size={19} />
-
             Overview
-
-          </a>
+          </Link>
 
 
           {/* VOICE ASSISTANT */}
 
           <Link
-            to="/assistant"
-            className="db-nav-link"
+            to="/dashboard?view=voice"
+            className={`db-nav-link${isVoiceView ? ' db-nav-active' : ''}`}
+            aria-current={isVoiceView ? 'page' : undefined}
             onClick={close}
           >
 
@@ -260,8 +262,9 @@ function Sidebar({
           {/* CROP REPORTS */}
 
           <Link
-            to="/reports"
-            className="db-nav-link"
+            to="/dashboard?view=reports"
+            className={`db-nav-link${isReportsView ? ' db-nav-active' : ''}`}
+            aria-current={isReportsView ? 'page' : undefined}
             onClick={close}
           >
 
@@ -274,8 +277,8 @@ function Sidebar({
 
           {/* ESCALATION GUIDE */}
 
-          <a
-            href="#escalation"
+          <Link
+            to="/dashboard#escalation"
             className="db-nav-link"
             onClick={close}
           >
@@ -284,13 +287,13 @@ function Sidebar({
 
             Escalation guide
 
-          </a>
+          </Link>
 
 
           {/* LANGUAGES */}
 
-          <a
-            href="#languages"
+          <Link
+            to="/dashboard#languages"
             className="db-nav-link"
             onClick={close}
           >
@@ -299,7 +302,7 @@ function Sidebar({
 
             Languages
 
-          </a>
+          </Link>
 
 
           {/* ACCOUNT SECTION */}
@@ -440,7 +443,9 @@ function DashboardHeader({
   name,
   menuOpen,
   toggleMenu,
-  menuRef
+  menuRef,
+  isVoiceView,
+  isReportsView
 }) {
 
   const date = new Intl.DateTimeFormat(
@@ -487,7 +492,7 @@ function DashboardHeader({
 
           <h1>
 
-            Dashboard
+            {isVoiceView ? 'Voice assistant' : isReportsView ? 'Crop reports' : 'Dashboard'}
 
           </h1>
 
@@ -582,7 +587,7 @@ function WelcomeBanner({ name }) {
         <div className="db-hero-actions">
 
           <Link
-            to="/assistant"
+            to="/dashboard?view=voice"
             className="db-btn db-btn-gold"
           >
 
@@ -596,7 +601,7 @@ function WelcomeBanner({ name }) {
 
 
           <Link
-            to="/reports"
+            to="/dashboard?view=reports"
             className="db-btn db-btn-light"
           >
 
@@ -727,7 +732,7 @@ function QuickActions({ openProfile }) {
         {/* NEW REPORT */}
 
         <Link
-          to="/assistant"
+          to="/dashboard?view=voice"
           className="db-quick-action"
         >
 
@@ -753,7 +758,7 @@ function QuickActions({ openProfile }) {
         {/* REPORT HISTORY */}
 
         <Link
-          to="/reports"
+          to="/dashboard?view=reports"
           className="db-quick-action"
         >
 
@@ -1000,78 +1005,88 @@ function SampleReport() {
 // CROP REPORT HISTORY
 // ==========================================
 
-function ReportHistory() {
-
+function ReportHistory({ userId, full = false }) {
+  const [history, setHistory] = useState({ owner: null, records: [], error: '' });
+  const [exporting, setExporting] = useState('');
+  const [exportError, setExportError] = useState('');
+  useEffect(() => {
+    function refresh() {
+      if (!userId) return;
+      try {
+        setHistory({ owner: userId, records: readReportHistory(userId), error: '' });
+      } catch {
+        setHistory({ owner: userId, records: [], error: 'Could not read browser report history.' });
+      }
+    }
+    refresh();
+    window.addEventListener(HISTORY_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(HISTORY_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [userId]);
+  const records = history.owner === userId ? history.records : [];
+  const error = history.owner === userId ? history.error : '';
+  const visible = full ? records : records.slice(0, 3);
+  async function exportSaved(record, format) {
+    if (exporting) return;
+    setExporting(`${record.session_id}:${format}`);
+    setExportError('');
+    try {
+      await downloadConfirmedReport(format, record);
+    } catch {
+      setExportError(`Could not download ${format.toUpperCase()}. Please try again.`);
+    } finally {
+      setExporting('');
+    }
+  }
   return (
-
     <section className="db-card db-history">
-
       <div className="db-card-heading">
-
         <div>
-
-          <h2>Recent crop reports</h2>
-
-          <p>
-            Review your reporting activity.
-          </p>
-
+          <h2>{full ? 'Crop report history' : 'Recent crop reports'}</h2>
+          <p>{records.length} confirmed {records.length === 1 ? 'report' : 'reports'} saved on this browser.</p>
         </div>
-
-
-        <Link
-          to="/reports"
-          className="db-text-link"
-        >
-
-          View all
-
-          <ChevronRight size={17} />
-
+        <Link to={full ? '/dashboard?view=voice' : '/dashboard?view=reports'} className="db-btn db-btn-primary">
+          {full ? 'New voice report' : 'View all reports'} <ChevronRight size={17}/>
         </Link>
-
       </div>
-
-
-      {/* EMPTY STATE */}
-
-      <div className="db-empty">
-
-        <span className="db-empty-icon">
-
-          <ClipboardList size={30} />
-
-        </span>
-
-        <h3>
-          Report history coming soon
-        </h3>
-
-        <p>
-
-          Saved crop-health reports will appear
-          here once report storage is available.
-
-        </p>
-
-
-        <Link
-          to="/assistant"
-          className="db-btn db-btn-primary"
-        >
-
-          <Mic size={17} />
-
-          Create a sample report
-
-        </Link>
-
-      </div>
-
+      <p className="db-small">Synthetic demo only. Browser-local history is not synced to the database or other devices.</p>
+      {error && <p role="alert" className="db-small">{error}</p>}
+      {exportError && <p role="alert" className="db-small">{exportError}</p>}
+      {!error && records.length === 0 && <div className="db-empty">
+        <span className="db-empty-icon"><ClipboardList size={30}/></span>
+        <h3>No confirmed reports yet</h3>
+        <p>Complete all six fields and say Yes to confirm. Your report will appear here automatically.</p>
+        <Link to="/dashboard?view=voice" className="db-btn db-btn-primary"><Mic size={17}/> Create a voice report</Link>
+      </div>}
+      {visible.map(record => (
+        <article className="db-card" key={record.session_id} style={{marginTop: 14}}>
+          <div className="db-card-heading">
+            <div>
+              <h2>{record.report.crop}</h2>
+              <p>{new Date(record.saved_at).toLocaleString('en-IN')} · {record.language || 'Language not recorded'}</p>
+            </div>
+            <span className="db-tag">Confirmed · 100%</span>
+          </div>
+          <details open={full ? true : undefined}>
+            <summary>Report details</summary>
+            <dl className="db-fields">
+              {REPORT_FIELDS.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{record.report[key]}</dd></div>)}
+            </dl>
+            {record.escalation?.requires_escalation ? <div className="db-alert">
+              <CircleAlert size={21}/><div><strong>Contact your local agriculture officer now.</strong>
+              {record.escalation.reasons?.map((reason, i) => <p key={i}>{reason}</p>)}</div>
+            </div> : <p className="db-small">{record.escalation ? 'No prototype escalation rule matched. This does not establish crop health.' : 'Escalation was not assessed.'}</p>}
+            <div className="db-report-actions">
+              {['pdf', 'txt', 'csv'].map(format => <button type="button" key={format} className="db-btn db-btn-outline" disabled={Boolean(exporting)} onClick={() => exportSaved(record, format)}><FileText size={16}/>{format.toUpperCase()}</button>)}
+            </div>
+          </details>
+        </article>
+      ))}
     </section>
-
   );
-
 }
 
 
@@ -1317,7 +1332,7 @@ function Technology() {
 
         <p>
 
-          Planned Gnani Voice AI integration.
+          Gnani Voice AI backend integration.
 
         </p>
 
@@ -1375,6 +1390,20 @@ function Technology() {
 export default function Dashboard() {
 
   const { user } = useUser();
+  const location = useLocation();
+  const view = new URLSearchParams(location.search).get('view');
+  const isVoiceView = view === 'voice';
+  const isReportsView = view === 'reports';
+
+  // Keep dashboard navigation and browser Back/Forward in sync.
+  useEffect(() => {
+    const section = location.hash.slice(1);
+    if (section) {
+      document.getElementById(section)?.scrollIntoView({ block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.key, location.hash, isVoiceView, isReportsView]);
 
   const { openUserProfile } =
     useClerk();
@@ -1480,6 +1509,8 @@ export default function Dashboard() {
         open={menuOpen}
         close={closeMenu}
         openProfile={manageAccount}
+        isVoiceView={isVoiceView}
+        isReportsView={isReportsView}
       />
 
 
@@ -1497,83 +1528,97 @@ export default function Dashboard() {
             setMenuOpen(value => !value)
           }
           menuRef={menuRef}
+          isVoiceView={isVoiceView}
+        isReportsView={isReportsView}
         />
 
 
         <main
           id="overview"
           className="db-content"
+          tabIndex={-1}
         >
+          {isVoiceView ? (
+            <div className="db-voice-workspace">
+              <CropAssistant key={user?.id} embedded />
+            </div>
+          ) : isReportsView ? (
+            <ReportHistory key={user?.id} userId={user?.id} full />
+          ) : (
+            <>
 
 
-          {/* WELCOME WITH REALISTIC VIDEO */}
+              {/* WELCOME WITH REALISTIC VIDEO */}
 
-          <WelcomeBanner
-            name={firstName}
-          />
-
-
-          {/* DEMONSTRATION NOTICE */}
-
-          <div className="db-prototype-note">
-
-            <Info size={18} />
-
-            <p>
-
-              <strong>
-                Prototype workspace.
-              </strong>
-
-              {' '}
-
-              Use synthetic farmer information
-              only. Live voice processing and
-              persistent report storage are
-              pending integration.
-
-            </p>
-
-          </div>
+              <WelcomeBanner
+                name={firstName}
+              />
 
 
-          {/* WORKSPACE OVERVIEW */}
+              {/* DEMONSTRATION NOTICE */}
 
-          <Metrics />
+              <div className="db-prototype-note">
 
+                <Info size={18} />
 
-          {/* QUICK ACTIONS AND REPORT */}
+                <p>
 
-          <div className="db-content-grid">
+                  <strong>
+                    Prototype workspace.
+                  </strong>
 
-            <QuickActions
-              openProfile={manageAccount}
-            />
+                  {' '}
 
-            <SampleReport />
+                  Use synthetic farmer information
+                  only. Live voice processing is available for testing
+                  in the voice assistant. Confirmed synthetic reports are stored
+                  in this browser. Server database storage is pending.
 
-          </div>
+                </p>
 
-
-          {/* REPORT HISTORY */}
-
-          <ReportHistory />
-
-
-          {/* OUTBREAK ESCALATION */}
-
-          <EscalationGuide />
+              </div>
 
 
-          {/* MULTILINGUAL LANGUAGES */}
+              {/* WORKSPACE OVERVIEW */}
 
-          <LanguageShowcase />
+              <Metrics />
 
 
-          {/* GNANI TECHNOLOGY */}
+              {/* QUICK ACTIONS AND REPORT */}
 
-          <Technology />
+              <div className="db-content-grid">
 
+                <QuickActions
+                  openProfile={manageAccount}
+                />
+
+                <SampleReport />
+
+              </div>
+
+
+              {/* REPORT HISTORY */}
+
+              <ReportHistory key={user?.id} userId={user?.id} />
+
+
+              {/* OUTBREAK ESCALATION */}
+
+              <EscalationGuide />
+
+
+              {/* MULTILINGUAL LANGUAGES */}
+
+              <LanguageShowcase />
+
+
+              {/* GNANI TECHNOLOGY */}
+
+              <Technology />
+
+
+            </>
+          )}
 
           {/* DASHBOARD FOOTER */}
 

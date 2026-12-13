@@ -1,127 +1,206 @@
 
-import { useEffect, useRef, useState } from 'react';
-import { AudioLines } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import { AudioLines, Sprout } from "lucide-react";
 
-import './HeroAnimation.css';
+import "./HeroAnimation.css";
 
-const VIDEO =
-  `${import.meta.env.BASE_URL}media/plant-growth.mp4`;
+// ==========================================
+// MEDIA CONFIGURATION
+// ==========================================
 
-const POSTER =
-  `${import.meta.env.BASE_URL}media/plant-growth-poster.webp`;
+const BASE_URL = import.meta.env.BASE_URL;
+
+const VIDEO_SRC =
+  `${BASE_URL}media/plant-growth-fast.mp4`;
+
+const POSTER_SRC =
+  `${BASE_URL}media/plant-growth-poster.jpg`;
+
+// ==========================================
+// HERO ANIMATION
+// ==========================================
 
 export default function HeroAnimation({
-  reduceMotion = false
+  reduceMotion = false,
 }) {
-
   const videoRef = useRef(null);
 
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
 
-  const [systemReduced, setSystemReduced] = useState(
-    () => window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches
-  );
+  // ========================================
+  // AUTOMATIC VIDEO PLAYBACK
+  // ========================================
 
-  const [saveData] = useState(
-    () => navigator.connection?.saveData === true
-  );
-
-  const showVideo =
-    !reduceMotion &&
-    !systemReduced &&
-    !saveData &&
-    !failed;
-
-  // Respect system accessibility preferences.
   useEffect(() => {
-
-    const media = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    );
-
-    const update = () =>
-      setSystemReduced(media.matches);
-
-    update();
-
-    media.addEventListener('change', update);
-
-    return () =>
-      media.removeEventListener('change', update);
-
-  }, []);
-
-  // Automatic video playback.
-  useEffect(() => {
-
-    if (!showVideo) return;
-
     const video = videoRef.current;
 
-    if (!video) return;
+    if (!video || reduceMotion || failed) return;
 
-    video.play().catch(() => {
-      setFailed(true);
-    });
+    let active = true;
 
-    return () => video.pause();
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.playbackRate = 1;
 
-  }, [showVideo]);
+    async function startPlayback() {
+      try {
+        await video.play();
+
+        if (active) {
+          setReady(true);
+        }
+      } catch (error) {
+        if (
+          active &&
+          error.name !== "AbortError"
+        ) {
+          console.warn(
+            "Aethrix video playback:",
+            error.message
+          );
+        }
+      }
+    }
+
+    function handlePlaying() {
+      if (active) {
+        setReady(true);
+      }
+    }
+
+    function handleVisibility() {
+      if (!document.hidden && video.paused) {
+        startPlayback();
+      }
+    }
+
+    video.addEventListener(
+      "canplay",
+      startPlayback
+    );
+
+    video.addEventListener(
+      "playing",
+      handlePlaying
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibility
+    );
+
+    startPlayback();
+
+    return () => {
+      active = false;
+
+      video.removeEventListener(
+        "canplay",
+        startPlayback
+      );
+
+      video.removeEventListener(
+        "playing",
+        handlePlaying
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+
+      video.pause();
+    };
+  }, [reduceMotion, failed]);
 
   return (
+    <div className="ax-hero-art ha-container">
 
-    <div className="ax-hero-art ax-growth-art">
+      {/* EMERGENCY FALLBACK */}
 
-      {/* Static fallback image */}
+      <div
+        className="ha-fallback"
+        aria-hidden="true"
+      >
+        <div className="ha-sun" />
 
-      <img
-        className="ax-growth-media"
-        src={POSTER}
-        width="716"
-        height="534"
-        alt="Green plant growing in fertile soil"
-      />
+        <div className="ha-hill ha-hill-back" />
 
-      {/* Automatic looping animation */}
+        <div className="ha-hill ha-hill-front" />
 
-      {showVideo && (
+        <div className="ha-plant">
+          <Sprout strokeWidth={1.2} />
+        </div>
+      </div>
 
+      {/* FIRST VIDEO FRAME */}
+
+      {!posterFailed && (
+        <img
+          className="ha-poster"
+          src={POSTER_SRC}
+          alt="Green plant growing in fertile soil"
+          width={716}
+          height={534}
+          loading="eager"
+          fetchPriority="high"
+          onError={() => {
+            setPosterFailed(true);
+          }}
+        />
+      )}
+
+      {/* CONTINUOUS VIDEO PLAYBACK */}
+
+      {!failed && !reduceMotion && (
         <video
           ref={videoRef}
-          className="ax-growth-media ax-growth-video"
-          src={VIDEO}
-          poster={POSTER}
+          className={`ha-video ${
+            ready ? "ha-visible" : ""
+          }`}
+          src={VIDEO_SRC}
+          poster={POSTER_SRC}
           autoPlay
           muted
           loop
           playsInline
-          preload="metadata"
-          aria-hidden="true"
-          onError={() => setFailed(true)}
-        />
+          preload="auto"
+          disablePictureInPicture
+          disableRemotePlayback
+          aria-label="Plant growth animation"
+          onPlaying={() => {
+            setReady(true);
+          }}
+          onError={() => {
+            setReady(false);
+            setFailed(true);
 
+            console.error(
+              "Aethrix hero video could not load."
+            );
+          }}
+        />
       )}
 
-      {/* Project label */}
+      {/* PROJECT LABEL */}
 
-      <div className="ax-art-caption">
+      <div className="ha-caption">
         Aethrix · PS1 Agriculture
       </div>
 
-      {/* Floating information card */}
+      {/* FLOATING INFORMATION CARD */}
 
-      <div className="ax-art-card">
+      <div className="ha-info-card">
 
-        <span>
-          <AudioLines
-            size={22}
-            aria-hidden="true"
-          />
+        <span className="ha-audio-icon">
+          <AudioLines size={25} />
         </span>
 
-        <div>
+        <div className="ha-info-content">
 
           <strong>
             From growth to intelligence
@@ -132,11 +211,8 @@ export default function HeroAnimation({
           </small>
 
         </div>
-
       </div>
 
     </div>
-
   );
-
 }

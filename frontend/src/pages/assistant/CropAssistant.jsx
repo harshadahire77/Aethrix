@@ -1,2065 +1,2512 @@
-
-import { useEffect, useRef, useState } from 'react';
-
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth, UserButton } from "@clerk/react";
+import { saveConfirmedReport } from "./reportHistory.js";
 import {
+  ArrowLeft,
   ArrowDownToLine,
-  ArrowRight,
   AudioLines,
-  Check,
-  ChevronDown,
+  CheckCircle2,
   CircleAlert,
   ClipboardList,
   Globe2,
-  Leaf,
   Mic,
   RotateCcw,
+  Send,
   ShieldCheck,
   Sprout,
   Square,
-  Volume2
-} from 'lucide-react';
+  Volume2,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 
-import { Link } from 'react-router-dom';
-
-import '../../App.css';
-
-
-// ==========================================
-// APPLICATION CONFIGURATION
-// ==========================================
-
-const VOICE_URL = import.meta.env.VITE_VOICE_WS_URL || '';
+const VOICE_URL =
+  import.meta.env.VITE_VOICE_WS_URL ||
+  "ws://127.0.0.1:8000/ws/voice";
 
 const LANGUAGES = [
-  ['en', 'English'],
-  ['hi', 'हिन्दी'],
-  ['mr', 'मराठी'],
-  ['bn', 'বাংলা'],
-  ['gu', 'ગુજરાતી'],
-  ['kn', 'ಕನ್ನಡ'],
-  ['ml', 'മലയാളം'],
-  ['pa', 'ਪੰਜਾਬੀ'],
-  ['ta', 'தமிழ்'],
-  ['te', 'తెలుగు']
+  ["en-IN", "English"],
+  ["hi-IN", "हिन्दी"],
+  ["mr-IN", "मराठी"],
+  ["bn-IN", "বাংলা"],
+  ["gu-IN", "ગુજરાતી"],
+  ["kn-IN", "ಕನ್ನಡ"],
+  ["ml-IN", "മലയാളം"],
+  ["pa-IN", "ਪੰਜਾਬੀ"],
+  ["ta-IN", "தமிழ்"],
+  ["te-IN", "తెలుగు"],
 ];
-
-const EMPTY_REPORT = {
-  crop: null,
-  sowing_date: null,
-  growth_stage: null,
-  symptoms: [],
-  affected_area: null,
-  duration: null,
-  escalation_required: null,
-  escalation_reasons: [],
-  confirmed_by_farmer: false,
-  status: 'draft'
-};
 
 const FIELDS = [
-  ['crop', 'Crop'],
-  ['sowing_date', 'Sowing date'],
-  ['growth_stage', 'Growth stage'],
-  ['symptoms', 'Symptoms'],
-  ['affected_area', 'Area affected'],
-  ['duration', 'Since when']
+  ["crop", "Crop name"],
+  ["sowing_date", "Sowing date"],
+  ["growth_stage", "Growth stage"],
+  ["symptom", "Symptoms"],
+  ["area_affected", "Affected area"],
+  ["since_when", "Since when"],
 ];
 
+const EMPTY_REPORT = Object.fromEntries(
+  FIELDS.map(([key]) => [key, null])
+);
 
 // ==========================================
-// SYNTHETIC FARMER CONVERSATIONS
+// CONFIRMED REPORT DOWNLOADS
 // ==========================================
 
-const EXAMPLES = {
-  en: {
-    first:
-      'My cotton crop is flowering. I sowed it on 10 October 2026. Leaves across the whole two-acre plot have been turning yellow for four days.',
-
-    correction:
-      'No, five acres, not two.',
-
-    confirm:
-      'Yes, the report is correct.',
-
-    reply:
-      'Cotton, sown on 10 October 2026, flowering stage. Leaves across the whole two-acre plot are turning yellow for four days. Contact your local agriculture officer now. Is this report correct?',
-
-    corrected:
-      'Updated report: Cotton, sown on 10 October 2026, flowering stage. Widespread leaf yellowing across five acres for four days. Contact your local agriculture officer now. Is this report correct?',
-
-    saved:
-      'Your synthetic crop-health report has been confirmed in this session.'
-  },
-
-  hi: {
-    first:
-      'मेरी कपास की फसल में फूल आ रहे हैं। 10 अक्टूबर 2026 को बुवाई की थी। पूरे दो एकड़ में चार दिनों से पत्ते पीले पड़ रहे हैं।',
-
-    correction:
-      'नहीं, दो नहीं, पाँच एकड़।',
-
-    confirm:
-      'हाँ, रिपोर्ट सही है।',
-
-    reply:
-      'कपास, 10 अक्टूबर 2026 की बुवाई, फूल आने की अवस्था, चार दिनों से पूरे दो एकड़ में पत्ते पीले हैं। स्थानीय कृषि अधिकारी से अभी संपर्क करें। क्या रिपोर्ट सही है?',
-
-    corrected:
-      'सुधारित रिपोर्ट: कपास, 10 अक्टूबर 2026 की बुवाई, फूल आने की अवस्था, चार दिनों से पूरे पाँच एकड़ में पत्ते पीले हैं। स्थानीय कृषि अधिकारी से अभी संपर्क करें। क्या रिपोर्ट सही है?',
-
-    saved:
-      'काल्पनिक फसल स्वास्थ्य रिपोर्ट की पुष्टि हो गई है।'
-  },
-
-  mr: {
-    first:
-      'माझ्या कापसाला फुले आली आहेत. 10 ऑक्टोबर 2026 रोजी पेरणी केली. गेल्या चार दिवसांपासून संपूर्ण दोन एकरात पाने पिवळी पडत आहेत.',
-
-    correction:
-      'नाही, दोन नाही, पाच एकर.',
-
-    confirm:
-      'हो, अहवाल बरोबर आहे.',
-
-    reply:
-      'कापूस, 10 ऑक्टोबर 2026 रोजी पेरणी, फुलोरा अवस्था, चार दिवसांपासून संपूर्ण दोन एकरात पाने पिवळी पडत आहेत. स्थानिक कृषी अधिकाऱ्यांशी त्वरित संपर्क साधा. अहवाल बरोबर आहे का?',
-
-    corrected:
-      'सुधारित अहवाल: कापूस, 10 ऑक्टोबर 2026 रोजी पेरणी, फुलोरा अवस्था, चार दिवसांपासून संपूर्ण पाच एकरात पाने पिवळी पडत आहेत. स्थानिक कृषी अधिकाऱ्यांशी त्वरित संपर्क साधा. अहवाल बरोबर आहे का?',
-
-    saved:
-      'काल्पनिक पीक आरोग्य अहवालाची पुष्टी झाली आहे.'
-  }
-};
-
-
-// ==========================================
-// UTILITY FUNCTIONS
-// ==========================================
-
-function display(value) {
-  if (Array.isArray(value)) {
-    return value.join(', ') || 'Not provided';
-  }
-
-  if (value && typeof value === 'object') {
-    return `${value.value ?? ''} ${value.unit ?? ''}`.trim()
-      || 'Not provided';
-  }
-
-  return value ?? 'Not provided';
+function buildExportRows(turn, report, escalation, language) {
+  const assessed = Boolean(escalation);
+  const urgent = Boolean(escalation?.requires_escalation);
+  return [
+    ...FIELDS.map(([key, label]) => [label, report[key] || "Not provided"]),
+    ["Status", "Confirmed"],
+    ["Report completeness", "6 of 6 fields (100%)"],
+    ["Language", LANGUAGES.find(([code]) => code === language)?.[0] || language],
+    ["Escalation", urgent ? "Urgent attention required" : assessed ? "No escalation rule matched" : "Not assessed"],
+    ["Action", urgent ? "Contact your local agriculture officer now." : assessed ? "No prototype rule matched. This does not establish crop health." : "Escalation was not assessed."],
+    ["Reasons", escalation?.reasons?.join("; ") || "None recorded"],
+    ["Matched rules", escalation?.matched_rules?.join(", ") || "None recorded"],
+    ["Rule version", escalation?.rule_version || "Not provided"],
+    ["Session ID", turn.session_id || "Not provided"],
+    ["Exported at (UTC)", new Date().toISOString()],
+    ["Notice", "Hackathon prototype. Synthetic data only. Reporting and referral only; no diagnosis, pesticide or treatment advice."],
+  ].map(([label, value]) => [label, String(value)]);
 }
 
-
-function present(value) {
-  if (Array.isArray(value)) {
-    return value.length > 0;
+function csvCell(value) {
+  let text = String(value);
+  // Prevent spreadsheet applications from interpreting data as formulas.
+  if (/^[\s\uFEFF]*[=+\-@]/u.test(text) || /^[\t\r\n]/u.test(text)) {
+    text = "'" + text;
   }
-
-  if (value && typeof value === 'object') {
-    return (
-      typeof value.value === 'number' &&
-      Number.isFinite(value.value) &&
-      value.value >= 0 &&
-      typeof value.unit === 'string' &&
-      value.unit.trim() !== ''
-    );
-  }
-
-  return (
-    value != null &&
-    String(value).trim() !== ''
-  );
+  return '"' + text.replace(/"/g, '""') + '"';
 }
 
-
-function validQuantity(value) {
-  return value === null || (
-    value &&
-    typeof value === 'object' &&
-    typeof value.value === 'number' &&
-    Number.isFinite(value.value) &&
-    value.value >= 0 &&
-    typeof value.unit === 'string' &&
-    value.unit.trim() !== ''
-  );
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-
-function validReport(report) {
-  if (!report || typeof report !== 'object') {
-    return false;
-  }
-
-  const validTextFields = [
-    'crop',
-    'sowing_date',
-    'growth_stage'
-  ].every(key =>
-    report[key] === null ||
-    typeof report[key] === 'string'
-  );
-
-  return (
-    FIELDS.every(([key]) =>
-      Object.hasOwn(report, key)
-    ) &&
-
-    validTextFields &&
-
-    Array.isArray(report.symptoms) &&
-
-    report.symptoms.every(
-      item => typeof item === 'string'
-    ) &&
-
-    validQuantity(report.affected_area) &&
-
-    validQuantity(report.duration) &&
-
-    [true, false, null].includes(
-      report.escalation_required
-    ) &&
-
-    Array.isArray(report.escalation_reasons) &&
-
-    report.escalation_reasons.every(
-      item => typeof item === 'string'
-    ) &&
-
-    typeof report.confirmed_by_farmer === 'boolean' &&
-
-    ['draft', 'confirmed'].includes(report.status) &&
-
-    (
-      report.confirmed_by_farmer ===
-      (report.status === 'confirmed')
-    ) &&
-
-    (
-      report.status !== 'confirmed' ||
-      FIELDS.every(([key]) => present(report[key]))
-    )
-  );
-}
-
-
-// ==========================================
-// MAIN CROP ASSISTANT COMPONENT
-// ==========================================
-
-function CropAssistant() {
-
-  // ========================================
-  // APPLICATION STATE
-  // ========================================
-
-  const [mode, setMode] = useState('demo');
-
-  const [language, setLanguage] = useState('en');
-
-  const [report, setReport] = useState(EMPTY_REPORT);
-
-  const [messages, setMessages] = useState([]);
-
-  const [partial, setPartial] = useState('');
-
-  const [status, setStatus] = useState('idle');
-
-  const [error, setError] = useState('');
-
-  const [step, setStep] = useState(0);
-
-  const [lastReply, setLastReply] = useState('');
-
-  const [audioData, setAudioData] = useState(null);
-
-
-  // ========================================
-  // REFERENCES
-  // ========================================
-
-  const session = useRef(null);
-
-  const socket = useRef(null);
-
-  const recorder = useRef(null);
-
-  const stream = useRef(null);
-
-  const timer = useRef(null);
-
-  const generation = useRef(0);
-
-  const player = useRef(null);
-
-  const messagesContainer = useRef(null);
-
-
-  // ========================================
-  // DERIVED STATE
-  // ========================================
-
-  const busy = [
-    'connecting',
-    'recording',
-    'processing'
-  ].includes(status);
-
-  const completedFields = FIELDS.filter(
-    ([key]) => present(report[key])
-  ).length;
-
-  const sample =
-    EXAMPLES[language] || EXAMPLES.en;
-
-  const confirmed =
-    report.confirmed_by_farmer &&
-    report.status === 'confirmed';
-
-
-  // ========================================
-  // RESOURCE CLEANUP
-  // ========================================
-
-  function cleanup() {
-    clearTimeout(timer.current);
-
-    if (recorder.current) {
-      recorder.current.ondataavailable = null;
-      recorder.current.onstop = null;
-      recorder.current.onerror = null;
-
-      if (recorder.current.state !== 'inactive') {
-        recorder.current.stop();
-      }
-
-      recorder.current = null;
-    }
-
-    if (stream.current) {
-      stream.current.getTracks().forEach(
-        track => track.stop()
-      );
-
-      stream.current = null;
-    }
-
-    if (socket.current) {
-      socket.current.onopen = null;
-      socket.current.onclose = null;
-      socket.current.onerror = null;
-      socket.current.onmessage = null;
-
-      socket.current.close();
-      socket.current = null;
-    }
-  }
-
-
-  function stopPlayback() {
-    window.speechSynthesis?.cancel();
-
-    if (player.current) {
-      player.current.pause();
-      player.current = null;
-    }
-  }
-
-
-  useEffect(() => {
-    return () => {
-      generation.current += 1;
-
-      cleanup();
-      stopPlayback();
-    };
-  }, []);
-
-
-  // ========================================
-  // AUTO-SCROLL CONVERSATION
-  // ========================================
-
-  useEffect(() => {
-    if (messagesContainer.current) {
-      messagesContainer.current.scrollTop =
-        messagesContainer.current.scrollHeight;
-    }
-  }, [messages, partial]);
-
-
-  // ========================================
-  // RESET CONVERSATION
-  // ========================================
-
-  function reset(
-    nextMode = mode,
-    nextLanguage = language
-  ) {
-    generation.current += 1;
-
-    cleanup();
-    stopPlayback();
-
-    session.current = null;
-
-    setMode(nextMode);
-    setLanguage(nextLanguage);
-    setReport(EMPTY_REPORT);
-    setMessages([]);
-    setPartial('');
-    setStatus('idle');
-    setError('');
-    setStep(0);
-    setLastReply('');
-    setAudioData(null);
-  }
-
-
-  // ========================================
-  // APPEND CONVERSATION MESSAGES
-  // ========================================
-
-  function append(transcript, reply) {
-    setMessages(previous => [
-      ...previous,
-
-      ...(transcript
-        ? [{
-            role: 'farmer',
-            text: transcript,
-            language
-          }]
-        : []),
-
-      ...(reply
-        ? [{
-            role: 'assistant',
-            text: reply,
-            language
-          }]
-        : [])
-    ]);
-
-    setLastReply(reply || '');
-  }
-
-
-  // ========================================
-  // SYNTHETIC DEMONSTRATION
-  // ========================================
-
-  function demoTurn() {
-    stopPlayback();
-    setError('');
-
-    if (step === 0) {
-      setReport({
-        crop: 'Cotton',
-
-        sowing_date: '2026-10-10',
-
-        growth_stage: 'Flowering',
-
-        symptoms: [
-          'Leaves yellowing across the whole plot'
-        ],
-
-        affected_area: {
-          value: 2,
-          unit: 'acre'
-        },
-
-        duration: {
-          value: 4,
-          unit: 'day'
-        },
-
-        escalation_required: true,
-
-        escalation_reasons: [
-          'Whole-plot leaf yellowing — synthetic challenge example. Agricultural guideline validation pending.'
-        ],
-
-        confirmed_by_farmer: false,
-
-        status: 'draft'
-      });
-
-      append(
-        sample.first,
-        sample.reply
-      );
-
-      setStep(1);
-
-    } else if (step === 1) {
-
-      setReport(previous => ({
-        ...previous,
-
-        affected_area: {
-          value: 5,
-          unit: 'acre'
+// Use browser fonts and shaping for multilingual values. Each PDF page
+// is rendered at 2x resolution; no external fonts or report upload needed.
+function renderReportPdf(pdf, rows) {
+  const W = 595;
+  const H = 842;
+  const M = 42;
+  const BOTTOM = H - 62;
+  const canvas = document.createElement("canvas");
+  canvas.width = W * 2;
+  canvas.height = H * 2;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("PDF rendering is unavailable in this browser.");
+  ctx.scale(2, 2);
+  let page = 1;
+  let y = 0;
+  const family = 'system-ui, "Nirmala UI", "Noto Sans", sans-serif';
+  const segmenter = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
+  const font = (size, weight = 400) => `${weight} ${size}px ${family}`;
+
+  function wrap(text, width) {
+    const lines = [];
+    for (const paragraph of text.split(/\r\n|\r|\n/)) {
+      let line = "";
+      const units = segmenter
+        ? Array.from(segmenter.segment(paragraph), part => part.segment)
+        : Array.from(paragraph);
+      for (const unit of units) {
+        if (line && ctx.measureText(line + unit).width > width) {
+          // Prefer a word boundary when available, otherwise split a long token.
+          const split = line.lastIndexOf(" ");
+          if (split > 0) {
+            lines.push(line.slice(0, split).trimEnd());
+            line = line.slice(split + 1) + unit;
+          } else {
+            lines.push(line);
+            line = unit.trimStart();
+          }
+        } else {
+          line += unit;
         }
-      }));
-
-      append(
-        sample.correction,
-        sample.corrected
-      );
-
-      setStep(2);
-
-    } else if (step === 2) {
-
-      setReport(previous => ({
-        ...previous,
-
-        confirmed_by_farmer: true,
-
-        status: 'confirmed'
-      }));
-
-      append(
-        sample.confirm,
-        sample.saved
-      );
-
-      setStep(3);
+      }
+      lines.push(line.trimEnd());
     }
+    return lines;
   }
 
-
-  // ========================================
-  // ERROR HANDLING
-  // ========================================
-
-  function fail(message) {
-    generation.current += 1;
-
-    cleanup();
-
-    setPartial('');
-    setError(message);
-    setStatus('idle');
+  function beginPage() {
+    ctx.fillStyle = "#fffefa";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#1d4532";
+    ctx.fillRect(0, 0, W, 94);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font(12, 700);
+    ctx.fillText("AETHRIX  /  VOICE FOR THE FIELD", M, 29);
+    ctx.font = font(23, 600);
+    ctx.fillText("Crop-health report", M, 62);
+    ctx.font = font(10);
+    ctx.fillText("PS1 Agriculture | Hack Odisha 6.0", M, 80);
+    y = 120;
   }
 
-
-  // ========================================
-  // CANCEL CURRENT VOICE TURN
-  // ========================================
-
-  function cancelTurn() {
-    generation.current += 1;
-
-    cleanup();
-    stopPlayback();
-
-    setStatus('idle');
-    setPartial('');
-    setError('');
+  function finishPage() {
+    ctx.strokeStyle = "#cdd9cc";
+    ctx.beginPath();
+    ctx.moveTo(M, H - 47);
+    ctx.lineTo(W - M, H - 47);
+    ctx.stroke();
+    ctx.fillStyle = "#53675a";
+    ctx.font = font(10);
+    ctx.fillText("Aethrix | Confirmed crop report", M, H - 29);
+    ctx.textAlign = "right";
+    ctx.fillText(`Page ${page}`, W - M, H - 29);
+    ctx.textAlign = "left";
+    if (page > 1) pdf.addPage("a4", "portrait");
+    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0,
+      pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(),
+      undefined, "FAST");
   }
 
-
-  // ========================================
-  // STOP MICROPHONE RECORDING
-  // ========================================
-
-  function finish() {
-    if (recorder.current?.state === 'recording') {
-      clearTimeout(timer.current);
-
-      setStatus('processing');
-
-      recorder.current.stop();
-    }
+  function nextPage() {
+    finishPage();
+    page += 1;
+    beginPage();
   }
 
-
-  // ========================================
-  // LIVE VOICE RECORDING
-  // ========================================
-
-  async function start() {
-    if (!VOICE_URL) {
-      setError(
-        'Live voice backend is not configured yet.'
-      );
-
-      return;
+  beginPage();
+  for (const [label, value] of rows) {
+    const urgent = (label === "Escalation" && value.startsWith("Urgent")) ||
+      (label === "Action" && value.startsWith("Contact your"));
+    if (y + 42 > BOTTOM) nextPage();
+    ctx.font = font(10, 700);
+    ctx.fillStyle = urgent ? "#a13927" : "#53675a";
+    ctx.fillText(label.toUpperCase(), M, y);
+    y += 18;
+    ctx.font = font(13, 500);
+    const lines = wrap(value, W - M * 2);
+    for (const line of lines) {
+      if (y + 19 > BOTTOM) {
+        nextPage();
+        ctx.font = font(10, 700);
+        ctx.fillStyle = urgent ? "#a13927" : "#53675a";
+        ctx.fillText(`${label.toUpperCase()} (CONTINUED)`, M, y);
+        y += 18;
+      }
+      ctx.font = font(13, 500);
+      ctx.fillStyle = urgent ? "#a13927" : "#1d3328";
+      ctx.fillText(line, M, y);
+      y += 19;
     }
+    ctx.strokeStyle = "#e0e5dc";
+    ctx.beginPath();
+    ctx.moveTo(M, y - 5);
+    ctx.lineTo(W - M, y - 5);
+    ctx.stroke();
+    y += 12;
+  }
+  finishPage();
+  return pdf.output("blob");
+}
 
-    if (
-      !navigator.mediaDevices?.getUserMedia ||
-      !window.MediaRecorder
-    ) {
-      setError(
-        'Microphone recording is unavailable. Use a supported browser with HTTPS or localhost.'
-      );
+// ==========================================
+// PCM AUDIO WORKLET
+// ==========================================
 
-      return;
-    }
+const PCM_WORKLET = `
+class AethrixPCMProcessor extends AudioWorkletProcessor {
+  process(inputs, outputs) {
+    const input = inputs[0]?.[0];
 
-    stopPlayback();
+    if (input && input.length) {
+      const buffer = new ArrayBuffer(input.length * 2);
+      const view = new DataView(buffer);
 
-    setError('');
-    setPartial('');
-    setAudioData(null);
-    setStatus('connecting');
+      for (let i = 0; i < input.length; i++) {
+        const sample = Math.max(-1, Math.min(1, input[i]));
 
-    const run = ++generation.current;
-
-    try {
-
-      // Validate WebSocket URL.
-
-      const url = new URL(VOICE_URL);
-
-      if (
-        !['ws:', 'wss:'].includes(url.protocol) ||
-        (
-          window.location.protocol === 'https:' &&
-          url.protocol !== 'wss:'
-        )
-      ) {
-        throw new Error(
-          'A valid WebSocket URL is required. Use WSS on HTTPS websites.'
+        view.setInt16(
+          i * 2,
+          sample < 0 ? sample * 32768 : sample * 32767,
+          true
         );
       }
 
+      this.port.postMessage(buffer, [buffer]);
+    }
 
-      // Request microphone access.
+    for (const output of outputs) {
+      for (const channel of output) {
+        channel.fill(0);
+      }
+    }
+
+    return true;
+  }
+}
+
+registerProcessor("aethrix-pcm", AethrixPCMProcessor);
+`;
+
+// ==========================================
+// CONNECTION HELPERS
+// ==========================================
+
+function sendJSON(connection, data) {
+  if (connection?.ws.readyState !== WebSocket.OPEN) {
+    throw new Error("Voice server is not connected.");
+  }
+
+  connection.ws.send(JSON.stringify(data));
+}
+
+function releaseMicrophone(connection) {
+  if (!connection) return;
+
+  clearTimeout(connection.recordTimer);
+
+  const capture = connection.capture;
+
+  connection.capture = null;
+
+  if (!capture) return;
+
+  if (capture.node) {
+    capture.node.port.onmessage = null;
+    capture.node.disconnect();
+  }
+
+  capture.source?.disconnect();
+  capture.gain?.disconnect();
+
+  capture.media?.getTracks().forEach((track) => {
+    track.stop();
+  });
+
+  if (capture.context?.state !== "closed") {
+    capture.context?.close().catch(() => {});
+  }
+}
+
+function disposeConnection(connection) {
+  if (!connection) return;
+
+  clearInterval(connection.refreshTimer);
+  clearTimeout(connection.connectionTimer);
+
+  releaseMicrophone(connection);
+
+  connection.ws.onmessage = null;
+  connection.ws.onclose = null;
+  connection.ws.onerror = null;
+
+  if (connection.ws.readyState < WebSocket.CLOSING) {
+    connection.ws.close();
+  }
+}
+
+// ==========================================
+// MAIN ASSISTANT COMPONENT
+// ==========================================
+
+export async function downloadConfirmedReport(format, turn) {
+  if (turn?.confirmed !== true || !FIELDS.every(([key]) => typeof turn.report?.[key] === "string" && turn.report[key].trim())) {
+    throw new Error("Complete and confirm the report first.");
+  }
+  const rows = buildExportRows(turn, turn.report, turn.escalation, turn.language);
+      let blob;
+      if (format === "txt") {
+        const content = [
+          "AETHRIX - CROP-HEALTH REPORT",
+          "=".repeat(32),
+          ...rows.map(([label, value]) => `${label}: ${value}`),
+          "",
+        ].join("\r\n");
+        blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      } else if (format === "csv") {
+        const content = [rows.map(row => row[0]), rows.map(row => row[1])]
+          .map(row => row.map(csvCell).join(","))
+          .join("\r\n") + "\r\n";
+        blob = new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" });
+      } else if (format === "pdf") {
+        const { jsPDF } = await import("jspdf");
+        const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4", compress: true });
+        pdf.setProperties({ title: "Aethrix Crop-health Report", subject: "Confirmed crop-health report", creator: "Aethrix" });
+        blob = renderReportPdf(pdf, rows);
+      } else {
+        throw new Error("Unsupported export format.");
+      }
+      downloadBlob(blob, `aethrix-crop-report.${format}`);
+}
+
+export default function CropAssistant({ embedded = false } = {}) {
+  const Heading = embedded ? "h2" : "h1";
+  const {
+    isLoaded,
+    isSignedIn,
+    getToken,
+    userId,
+    sessionId,
+  } = useAuth();
+
+  const [language, setLanguage] = useState("en-IN");
+  const [status, setStatus] = useState("disconnected");
+  const [report, setReport] = useState(EMPTY_REPORT);
+  const [messages, setMessages] = useState([]);
+  const [escalation, setEscalation] = useState(null);
+  const [lastTurn, setLastTurn] = useState(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [audioUrl, setAudioUrl] = useState("");
+  const [audioNotice, setAudioNotice] = useState("");
+  const [nextField, setNextField] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const [historyNotice, setHistoryNotice] = useState("");
+  const [historySaved, setHistorySaved] = useState(false);
+
+  const connectionRef = useRef(null);
+  const audioUrlRef = useRef("");
+  const audioPlayerRef = useRef(null);
+  const messagesRef = useRef(null);
+
+  const completedFields = FIELDS.filter(([key]) => {
+    return report[key] != null &&
+      String(report[key]).trim() !== "";
+  }).length;
+
+  const progress = Math.round(
+    (completedFields / FIELDS.length) * 100
+  );
+
+  const connected = [
+    "ready",
+    "preparing",
+    "recording",
+    "processing",
+  ].includes(status);
+
+  const busy = [
+    "connecting",
+    "preparing",
+    "recording",
+    "processing",
+  ].includes(status);
+
+  // ========================================
+  // CLEANUP
+  // ========================================
+
+  useEffect(() => {
+    return () => {
+      disposeConnection(connectionRef.current);
+      connectionRef.current = null;
+
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = "";
+      }
+    };
+  }, [sessionId, userId]);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) {
+      disposeConnection(connectionRef.current);
+      connectionRef.current = null;
+      setStatus("disconnected");
+    }
+  }, [isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    if (messagesRef.current) {
+      messagesRef.current.scrollTop =
+        messagesRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  // Automatically speak each WAV reply received from Timbre.
+  // Keep native controls available if browser autoplay is blocked.
+  useEffect(() => {
+    const player = audioPlayerRef.current;
+
+    if (
+      !isSignedIn ||
+      !audioUrl ||
+      audioUrlRef.current !== audioUrl ||
+      !player
+    ) {
+      return;
+    }
+
+    let active = true;
+
+    player.muted = false;
+    player.volume = 1;
+
+    player.play().catch((err) => {
+      if (
+        !active ||
+        audioUrlRef.current !== audioUrl ||
+        err.name === "AbortError"
+      ) {
+        return;
+      }
+
+      setAudioNotice(
+        err.name === "NotAllowedError"
+          ? "Automatic playback was blocked. Tap Play to hear the assistant."
+          : "Could not start voice playback. Try Play or read the assistant response."
+      );
+    });
+
+    return () => {
+      active = false;
+      player.pause();
+    };
+  }, [audioUrl, isSignedIn, sessionId, userId]);
+
+  function clearAudio() {
+    audioPlayerRef.current?.pause();
+
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = "";
+    }
+
+    setAudioUrl("");
+    setAudioNotice("");
+  }
+
+  function disconnect() {
+    const connection = connectionRef.current;
+
+    connectionRef.current = null;
+
+    disposeConnection(connection);
+    clearAudio();
+
+    setStatus("disconnected");
+  }
+
+  function fail(connection, message) {
+    if (connectionRef.current !== connection) return;
+
+    disconnect();
+    setError(message);
+  }
+
+  function resetReport() {
+    disconnect();
+
+    setReport({ ...EMPTY_REPORT });
+    setMessages([]);
+    setEscalation(null);
+    setLastTurn(null);
+    setConfirmed(false);
+    setExportError("");
+    setHistoryNotice("");
+    setHistorySaved(false);
+    setNextField(null);
+    setText("");
+    setError("");
+  }
+
+  // ========================================
+  // AUTHENTICATED WEBSOCKET
+  // ========================================
+
+  function connectAssistant() {
+    if (!isLoaded || !isSignedIn) {
+      setError("Please sign in to continue.");
+      return;
+    }
+
+    resetReport();
+    setStatus("connecting");
+
+    let ws;
+
+    try {
+      const url = new URL(VOICE_URL);
+
+      if (
+        !["ws:", "wss:"].includes(url.protocol) ||
+        (
+          window.location.protocol === "https:" &&
+          url.protocol !== "wss:"
+        )
+      ) {
+        throw new Error("Invalid voice server URL.");
+      }
+
+      ws = new WebSocket(url);
+    } catch (err) {
+      setStatus("disconnected");
+      setError(err.message);
+      return;
+    }
+
+    ws.binaryType = "arraybuffer";
+
+    const connection = {
+      ws,
+      phase: "connecting",
+      capture: null,
+      refreshTimer: null,
+      recordTimer: null,
+      connectionTimer: null,
+      refreshing: false,
+      pendingAudio: null,
+      bytesSent: 0,
+    };
+
+    connectionRef.current = connection;
+
+    function updatePhase(phase) {
+      connection.phase = phase;
+      setStatus(phase);
+    }
+
+    connection.connectionTimer = setTimeout(() => {
+      fail(connection, "Voice connection timed out.");
+    }, 20000);
+
+    // Obtain fresh JWTs directly from Clerk.
+    async function authenticate(type) {
+      const token = await getToken({
+        skipCache: true,
+      });
+
+      if (connectionRef.current !== connection) {
+        return;
+      }
+
+      if (!token) {
+        throw new Error("Clerk session unavailable.");
+      }
+
+      sendJSON(connection, {
+        type,
+        token,
+      });
+    }
+
+    // Renew authentication during long conversations.
+    async function refreshAuthentication() {
+      if (connection.refreshing) return;
+
+      connection.refreshing = true;
+
+      try {
+        await authenticate("auth_refresh");
+      } catch {
+        fail(connection, "Session renewal failed.");
+      } finally {
+        connection.refreshing = false;
+      }
+    }
+
+    ws.onmessage = async (event) => {
+      if (connectionRef.current !== connection) return;
+
+      try {
+        // Binary WAV response from Timbre.
+        if (event.data instanceof ArrayBuffer) {
+          const pending = connection.pendingAudio;
+
+          if (
+            !pending ||
+            event.data.byteLength !== pending.size_bytes
+          ) {
+            throw new Error("Invalid audio response.");
+          }
+
+          connection.pendingAudio = null;
+
+          const blob = new Blob(
+            [event.data],
+            { type: "audio/wav" }
+          );
+
+          clearAudio();
+
+          const url = URL.createObjectURL(blob);
+
+          audioUrlRef.current = url;
+          setAudioUrl(url);
+
+          return;
+        }
+
+        const message = JSON.parse(event.data);
+
+        switch (message.type) {
+          case "auth_required":
+            await authenticate("authenticate");
+            break;
+
+          case "authenticated":
+            if (message.user_id !== userId) {
+              throw new Error("User identity mismatch.");
+            }
+
+            clearInterval(connection.refreshTimer);
+
+            connection.refreshTimer = setInterval(
+              refreshAuthentication,
+              20000
+            );
+            break;
+
+          case "auth_refreshed":
+            break;
+
+          case "auth_error":
+            fail(
+              connection,
+              message.message ||
+                "Authentication rejected."
+            );
+            break;
+
+          case "connected":
+            if (
+              message.sample_rate !== 16000 ||
+              message.audio_format !== "pcm_s16le" ||
+              message.channels !== 1
+            ) {
+              throw new Error(
+                "Unsupported server audio format."
+              );
+            }
+
+            sendJSON(connection, {
+              type: "start",
+              language,
+            });
+            break;
+
+          case "session_started":
+            if (message.user_id !== userId) {
+              throw new Error("Session identity mismatch.");
+            }
+
+            clearTimeout(connection.connectionTimer);
+
+            connection.reportSessionId = message.session_id;
+
+            updatePhase("ready");
+
+            setMessages([
+              {
+                role: "assistant",
+                text: "Describe your crop, symptoms, affected area and how long you have noticed the problem.",
+              },
+            ]);
+            break;
+
+          case "recording_started": {
+            const capture = connection.capture;
+
+            if (!capture) {
+              sendJSON(connection, {
+                type: "audio_cancel",
+              });
+              break;
+            }
+
+            connection.bytesSent = 0;
+
+            updatePhase("recording");
+
+            capture.source.connect(capture.node);
+            capture.node.connect(capture.gain);
+            capture.gain.connect(
+              capture.context.destination
+            );
+
+            connection.recordTimer = setTimeout(() => {
+              stopRecording(connection);
+            }, 28500);
+
+            break;
+          }
+
+          case "recording_cancelled":
+            releaseMicrophone(connection);
+            updatePhase("ready");
+            break;
+
+          case "processing":
+            updatePhase("processing");
+            break;
+
+          case "turn_result": {
+            const turn = message.data;
+
+            if (
+              !turn?.report ||
+              turn.session_id !== connection.reportSessionId
+            ) {
+              throw new Error("Invalid report response.");
+            }
+
+            setReport(turn.report);
+            setEscalation(turn.escalation);
+            setConfirmed(Boolean(turn.confirmed));
+            setNextField(turn.next_field);
+            setLastTurn(turn);
+
+            // Save once confirmation is received from the authenticated backend.
+            if (turn.confirmed === true) {
+              try {
+                saveConfirmedReport(userId, turn);
+                setHistorySaved(true);
+                setHistoryNotice("Report saved to Crop Reports on this browser.");
+              } catch (err) {
+                setHistorySaved(false);
+                setHistoryNotice("Could not save report history. Export a copy before leaving this page.");
+                console.warn("Aethrix report history save failed", err);
+              }
+            }
+
+            setMessages((previous) => [
+              ...previous,
+              {
+                role: "farmer",
+                text: turn.transcript,
+              },
+              {
+                role: "assistant",
+                text: turn.reply,
+              },
+            ]);
+
+            break;
+          }
+
+          case "audio_ready":
+            if (
+              message.content_type !== "audio/wav" ||
+              message.size_bytes > 32 * 1024 * 1024
+            ) {
+              throw new Error("Unsupported audio response.");
+            }
+
+            connection.pendingAudio = message;
+            break;
+
+          case "audio_unavailable":
+            clearAudio();
+            setAudioNotice(
+              "Voice playback unavailable. Read the assistant response."
+            );
+            break;
+
+          case "turn_done":
+            updatePhase("ready");
+            break;
+
+          case "error":
+            releaseMicrophone(connection);
+
+            connection.pendingAudio = null;
+
+            setError(
+              message.message || "Voice processing failed."
+            );
+
+            updatePhase("ready");
+            break;
+
+          case "pong":
+            break;
+
+          default:
+            break;
+        }
+      } catch (err) {
+        fail(
+          connection,
+          err.message || "Invalid server response."
+        );
+      }
+    };
+
+    ws.onerror = () => {
+      fail(
+        connection,
+        "Could not connect to the Aethrix backend."
+      );
+    };
+
+    ws.onclose = () => {
+      fail(
+        connection,
+        "Voice connection closed. Start a new session to continue."
+      );
+    };
+  }
+
+  // ========================================
+  // MICROPHONE STREAMING
+  // ========================================
+
+  async function startRecording() {
+    const connection = connectionRef.current;
+
+    if (
+      !connection ||
+      connection.phase !== "ready" ||
+      confirmed
+    ) {
+      return;
+    }
+
+    setError("");
+    clearAudio();
+
+    connection.phase = "preparing";
+    setStatus("preparing");
+
+    const capture = {};
+
+    connection.capture = capture;
+
+    const stillActive = () =>
+      connectionRef.current === connection &&
+      connection.capture === capture;
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+          "Microphone access requires localhost or HTTPS."
+        );
+      }
+
+      const AudioContextClass =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+      if (!AudioContextClass) {
+        throw new Error("Web Audio is not supported.");
+      }
+
+      const context = new AudioContextClass({
+        sampleRate: 16000,
+      });
+
+      capture.context = context;
+
+      if (
+        context.sampleRate !== 16000 ||
+        !context.audioWorklet
+      ) {
+        throw new Error(
+          "This browser does not support the required 16 kHz audio input."
+        );
+      }
+
+      await context.resume();
+
+      if (!stillActive()) return;
 
       const media =
         await navigator.mediaDevices.getUserMedia({
           audio: {
+            channelCount: 1,
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true,
-            channelCount: 1
-          }
+          },
         });
 
-
-      // Ignore outdated microphone requests.
-
-      if (run !== generation.current) {
-        media.getTracks().forEach(
-          track => track.stop()
-        );
-
+      if (!stillActive()) {
+        media.getTracks().forEach((track) => {
+          track.stop();
+        });
         return;
       }
 
-      stream.current = media;
+      capture.media = media;
 
-
-      // Select browser-supported audio format.
-
-      const preferredFormat = [
-        'audio/webm;codecs=opus',
-        'audio/ogg;codecs=opus',
-        'audio/mp4'
-      ].find(format =>
-        MediaRecorder.isTypeSupported(format)
+      const workletUrl = URL.createObjectURL(
+        new Blob(
+          [PCM_WORKLET],
+          { type: "application/javascript" }
+        )
       );
-
-
-      // Create recorder.
-
-      const rec = new MediaRecorder(
-        media,
-        preferredFormat
-          ? { mimeType: preferredFormat }
-          : undefined
-      );
-
-      recorder.current = rec;
-
-
-      // Connect to Aethrix backend.
-
-      const ws = new WebSocket(url);
-
-      socket.current = ws;
-
-      timer.current = setTimeout(() => {
-        if (run === generation.current) {
-          fail(
-            'Voice server connection timed out.'
-          );
-        }
-      }, 15000);
-
-
-      // ====================================
-      // WEBSOCKET CONNECTION OPEN
-      // ====================================
-
-      ws.onopen = () => {
-        if (run !== generation.current) return;
-
-        clearTimeout(timer.current);
-
-        ws.send(JSON.stringify({
-          type: 'start',
-
-          session_id: session.current,
-
-          language,
-
-          mime_type: rec.mimeType
-        }));
-
-
-        // Send microphone audio chunks.
-
-        rec.ondataavailable = event => {
-          if (
-            run !== generation.current ||
-            ws.readyState !== WebSocket.OPEN ||
-            !event.data.size
-          ) {
-            return;
-          }
-
-          if (ws.bufferedAmount > 2_000_000) {
-            fail(
-              'Your connection is too slow. Please retry.'
-            );
-
-            return;
-          }
-
-          ws.send(event.data);
-        };
-
-
-        // Send end-of-turn message.
-
-        rec.onstop = () => {
-          if (run !== generation.current) return;
-
-          media.getTracks().forEach(
-            track => track.stop()
-          );
-
-          stream.current = null;
-
-          if (ws.readyState !== WebSocket.OPEN) {
-            fail(
-              'Voice server connection was lost.'
-            );
-
-            return;
-          }
-
-          ws.send(JSON.stringify({
-            type: 'end'
-          }));
-
-          timer.current = setTimeout(() => {
-            if (run === generation.current) {
-              fail(
-                'Voice processing timed out. Please retry.'
-              );
-            }
-          }, 45000);
-        };
-
-
-        // Handle recording errors.
-
-        rec.onerror = () => {
-          if (run === generation.current) {
-            fail('Audio recording failed.');
-          }
-        };
-
-
-        // Start streaming.
-
-        try {
-          rec.start(250);
-
-          setStatus('recording');
-
-          timer.current = setTimeout(
-            finish,
-            60000
-          );
-
-        } catch {
-          fail(
-            'Microphone recording could not start.'
-          );
-        }
-      };
-
-
-      // ====================================
-      // RECEIVE BACKEND RESPONSES
-      // ====================================
-
-      ws.onmessage = event => {
-        if (run !== generation.current) return;
-
-        try {
-          const data = JSON.parse(event.data);
-
-
-          // Streaming partial transcript.
-
-          if (
-            data.type === 'partial' &&
-            typeof data.text === 'string'
-          ) {
-            setPartial(data.text);
-          }
-
-
-          // Completed conversation turn.
-
-          else if (data.type === 'turn') {
-
-            if (
-              typeof data.session_id !== 'string' ||
-              typeof data.transcript !== 'string' ||
-              typeof data.reply !== 'string' ||
-              !validReport(data.report)
-            ) {
-              throw new Error(
-                'Invalid voice response.'
-              );
-            }
-
-            session.current = data.session_id;
-
-            setReport(data.report);
-
-            append(
-              data.transcript,
-              data.reply
-            );
-
-            setPartial('');
-
-
-            // Receive Gnani Timbre audio.
-
-            const audio = data.audio_base64;
-
-            const supportedAudio = [
-              'audio/mpeg',
-              'audio/wav',
-              'audio/ogg',
-              'audio/mp4',
-              'audio/webm'
-            ];
-
-            if (
-              typeof audio === 'string' &&
-              audio.length > 0 &&
-              audio.length < 10_000_000 &&
-              supportedAudio.includes(
-                data.audio_mime
-              )
-            ) {
-
-              const audioSource =
-                `data:${data.audio_mime};base64,${audio}`;
-
-              setAudioData(audioSource);
-
-              player.current = new Audio(
-                audioSource
-              );
-
-              player.current.play().catch(() => {
-                // Manual playback remains available.
-              });
-            }
-
-            cleanup();
-
-            setStatus('idle');
-          }
-
-
-          // Backend error response.
-
-          else if (data.type === 'error') {
-            fail(
-              'The voice service reported an error. Please retry.'
-            );
-          }
-
-        } catch {
-          fail(
-            'The voice server returned an invalid response.'
-          );
-        }
-      };
-
-
-      // ====================================
-      // WEBSOCKET ERROR
-      // ====================================
-
-      ws.onerror = () => {
-        if (run === generation.current) {
-          fail(
-            'Could not connect to the voice backend.'
-          );
-        }
-      };
-
-
-      // ====================================
-      // UNEXPECTED DISCONNECTION
-      // ====================================
-
-      ws.onclose = () => {
-        if (run === generation.current) {
-          fail(
-            'Voice connection closed before the report arrived.'
-          );
-        }
-      };
-
-    } catch (err) {
-      if (run === generation.current) {
-        fail(
-          err.message ||
-          'Microphone permission was denied.'
-        );
-      }
-    }
-  }
-
-
-  // ========================================
-  // VOICE READ-BACK
-  // ========================================
-
-  async function readBack() {
-    setError('');
-
-    stopPlayback();
-
-    if (mode === 'demo') {
-
-      if (
-        !window.speechSynthesis ||
-        !window.SpeechSynthesisUtterance
-      ) {
-        setError(
-          'Browser speech playback is unavailable. You can read the assistant response instead.'
-        );
-
-        return;
-      }
-
-      const utterance =
-        new SpeechSynthesisUtterance(lastReply);
-
-      utterance.lang = {
-        en: 'en-IN',
-        hi: 'hi-IN',
-        mr: 'mr-IN'
-      }[language] || 'en-IN';
-
-      utterance.rate = 0.95;
-
-      utterance.onerror = () => {
-        setError(
-          'Speech playback failed. A compatible language voice may be unavailable.'
-        );
-      };
-
-      window.speechSynthesis.speak(
-        utterance
-      );
-
-    } else if (audioData) {
 
       try {
-        player.current = new Audio(audioData);
-
-        await player.current.play();
-
-      } catch {
-        setError(
-          'Could not play the returned voice audio.'
-        );
+        await context.audioWorklet.addModule(workletUrl);
+      } finally {
+        URL.revokeObjectURL(workletUrl);
       }
 
-    } else {
+      if (!stillActive()) return;
 
+      capture.source =
+        context.createMediaStreamSource(media);
+
+      capture.node = new AudioWorkletNode(
+        context,
+        "aethrix-pcm",
+        {
+          channelCount: 1,
+          channelCountMode: "explicit",
+          outputChannelCount: [1],
+        }
+      );
+
+      capture.gain = context.createGain();
+      capture.gain.gain.value = 0;
+
+      capture.node.port.onmessage = (event) => {
+        if (
+          !stillActive() ||
+          connection.phase !== "recording"
+        ) {
+          return;
+        }
+
+        const chunk = event.data;
+
+        if (!(chunk instanceof ArrayBuffer)) return;
+
+        if (
+          connection.ws.readyState !== WebSocket.OPEN ||
+          connection.ws.bufferedAmount > 131072
+        ) {
+          fail(connection, "Voice connection is too slow.");
+          return;
+        }
+
+        if (
+          connection.bytesSent + chunk.byteLength >
+          928000
+        ) {
+          stopRecording(connection);
+          return;
+        }
+
+        try {
+          connection.ws.send(chunk);
+
+          connection.bytesSent += chunk.byteLength;
+        } catch {
+          fail(connection, "Could not send microphone audio.");
+        }
+      };
+
+      sendJSON(connection, {
+        type: "audio_start",
+      });
+
+    } catch (err) {
+      if (!stillActive()) return;
+
+      releaseMicrophone(connection);
+
+      connection.phase = "ready";
+
+      setStatus("ready");
       setError(
-        'No Gnani audio was returned for this conversation turn.'
+        err.message || "Microphone access failed."
       );
     }
   }
 
+  function stopRecording(
+    connection = connectionRef.current
+  ) {
+    if (
+      !connection ||
+      connection.phase !== "recording"
+    ) {
+      return;
+    }
 
-  // ========================================
-  // DOWNLOAD CONFIRMED REPORT
-  // ========================================
+    connection.phase = "processing";
 
-  function downloadReport() {
-    if (!confirmed) return;
+    releaseMicrophone(connection);
 
-    const exportData = {
-      ...report,
+    setStatus("processing");
 
-      language,
-
-      mode,
-
-      exported_at: new Date().toISOString()
-    };
-
-    const blob = new Blob(
-      [
-        JSON.stringify(
-          exportData,
-          null,
-          2
-        )
-      ],
-      {
-        type: 'application/json'
-      }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-
-    link.href = url;
-
-    link.download =
-      'aethrix-crop-health-report.json';
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    setTimeout(
-      () => URL.revokeObjectURL(url),
-      1000
-    );
+    try {
+      sendJSON(connection, {
+        type: "audio_end",
+      });
+    } catch (err) {
+      fail(connection, err.message);
+    }
   }
 
+  function cancelRecording() {
+    const connection = connectionRef.current;
+
+    if (
+      !connection ||
+      !["recording", "preparing"].includes(
+        connection.phase
+      )
+    ) {
+      return;
+    }
+
+    releaseMicrophone(connection);
+
+    connection.phase = "ready";
+
+    setStatus("ready");
+
+    try {
+      sendJSON(connection, {
+        type: "audio_cancel",
+      });
+    } catch (err) {
+      fail(connection, err.message);
+    }
+  }
 
   // ========================================
-  // MAIN USER INTERFACE
+  // TEXT INPUT
+  // ========================================
+
+  function sendText(event) {
+    event.preventDefault();
+
+    const connection = connectionRef.current;
+    const value = text.trim();
+
+    if (
+      !connection ||
+      connection.phase !== "ready" ||
+      confirmed ||
+      !value
+    ) {
+      return;
+    }
+
+    clearAudio();
+    setError("");
+
+    try {
+      sendJSON(connection, {
+        type: "text",
+        text: value,
+      });
+
+      connection.phase = "processing";
+
+      setText("");
+      setStatus("processing");
+    } catch (err) {
+      fail(connection, err.message);
+    }
+  }
+
+  // ========================================
+  // EXPORT CONFIRMED REPORT
+  // ========================================
+
+  async function exportReport(format) {
+    if (!confirmed || !lastTurn || completedFields !== FIELDS.length || exporting) return;
+
+    setExportError("");
+    setExporting(true);
+    try {
+      await downloadConfirmedReport(format, lastTurn);
+    } catch (err) {
+      console.error("Aethrix report export failed", err);
+      setExportError(`Could not export ${format.toUpperCase()}. Please try again.`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const statusLabels = {
+    disconnected: "Not connected",
+    connecting: "Connecting...",
+    ready: "Connected",
+    preparing: "Preparing microphone...",
+    recording: "Listening...",
+    processing: "Processing report...",
+  };
+
+  // ========================================
+  // DEDICATED ASSISTANT WORKSPACE
   // ========================================
 
   return (
-    <div className="app">
+    <div className={`ca-page${embedded ? " ca-embedded" : ""}`}>
+      <style>{STYLES}</style>
 
-      {/* ==================================
-          NAVIGATION HEADER
-      ================================== */}
+      {/* HEADER */}
 
-      <header className="header">
-
-        <Link
-          className="brand"
-          to="/"
-        >
-          <span className="brand-mark">
-            <Sprout size={27} />
-          </span>
-
-          <span>
-            AETHRIX
-
-            <small>
-              VOICE FOR THE FIELD
-            </small>
-          </span>
-        </Link>
-
-        <nav aria-label="Assistant navigation">
-
-          <Link to="/">
-            Home
+      {!embedded && (
+        <header className="ca-header">
+          <Link
+            to="/dashboard"
+            className="ca-back"
+          >
+            <ArrowLeft size={18} />
+            <span>Dashboard</span>
           </Link>
 
-          <a href="#assistant">
-            Voice assistant
-          </a>
+          <Link
+            to="/dashboard"
+            className="ca-brand"
+          >
+            <span className="ca-brand-icon">
+              <Sprout size={25} />
+            </span>
 
-          <a href="#report">
-            Field report
-          </a>
+            <span>
+              AETHRIX
+              <small>VOICE FOR THE FIELD</small>
+            </span>
+          </Link>
 
-        </nav>
+          <UserButton />
+        </header>
+      )}
 
-        <span className="project-label">
-          <Leaf size={16} />
+      <div className="ca-container">
 
-          PS1 · Agriculture
-        </span>
+        {/* PAGE HEADING */}
 
-      </header>
+        <div className="ca-heading">
+          <div>
+            <span className="ca-eyebrow">
+              <Sprout size={15} />
+              FIELD ASSISTANT
+            </span>
 
-
-      <main id="top">
-
-        {/* ==================================
-            HERO SECTION
-        ================================== */}
-
-        <section className="intro">
-
-          <div className="intro-copy">
-
-            <div className="eyebrow">
-              <span />
-
-              FIELD REPORTING, MADE SIMPLE
-            </div>
-
-            <h1>
-              Every field has
-
-              <br className="desktop-break" />
-
-              {' '}a story. <em>Speak yours.</em>
-            </h1>
+            <Heading className="ca-heading-title">Create a crop-health report</Heading>
 
             <p>
-              Describe a crop problem in your own
-              language. Build a structured field
-              report, review it aloud and know
-              when to contact an agriculture officer.
+              Speak naturally in your preferred language
+              and review your structured field report.
             </p>
-
-            <a
-              className="primary"
-              href="#assistant"
-            >
-              Start a field report
-
-              <ArrowRight size={18} />
-            </a>
-
           </div>
 
+          <button
+            type="button"
+            className="ca-button ca-outline"
+            onClick={resetReport}
+            disabled={busy}
+          >
+            <RotateCcw size={17} />
+            New report
+          </button>
+        </div>
 
-          {/* AGRICULTURAL ILLUSTRATION */}
+        {/* CONNECTION TOOLBAR */}
+
+        <div className="ca-toolbar">
+          <label className="ca-language">
+            <Globe2 size={19} />
+
+            <select
+              aria-label="Spoken language"
+              value={language}
+              disabled={status !== "disconnected"}
+              onChange={(event) => {
+                setLanguage(event.target.value);
+              }}
+            >
+              {LANGUAGES.map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <div
-            className="intro-art"
-            aria-hidden="true"
+            className={
+              "ca-connection " +
+              (connected ? "ca-online" : "")
+            }
+            role="status"
           >
+            {connected ? (
+              <Wifi size={17} />
+            ) : (
+              <WifiOff size={17} />
+            )}
 
-            <svg
-              viewBox="0 0 400 230"
-              fill="none"
-            >
-
-              <circle
-                cx="303"
-                cy="57"
-                r="31"
-                fill="#f4d99a"
-              />
-
-              <path
-                d="M0 140 Q105 28 205 132 Q305 30 400 111 V230 H0Z"
-                fill="#9baa78"
-              />
-
-              <path
-                d="M0 151 Q98 95 200 151 T400 140 V230 H0Z"
-                fill="#648659"
-              />
-
-              <path
-                d="M0 172 Q145 106 400 184 V230 H0Z"
-                fill="#355e42"
-              />
-
-              <path
-                d="M0 204 Q130 142 400 216"
-                stroke="#b6c18e"
-                strokeWidth="2"
-              />
-
-              <path
-                d="M0 226 Q120 165 270 230M116 230 Q235 171 400 225"
-                stroke="#b6c18e"
-                strokeWidth="2"
-              />
-
-              <path
-                d="M203 166 V83 M203 117 Q158 115 154 83 Q191 78 203 117 M203 98 Q210 61 252 58 Q249 93 203 98"
-                stroke="#faf4dc"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-            </svg>
-
-            <div className="art-note">
-              <AudioLines size={19} />
-
-              Your voice. A clearer report.
-            </div>
-
+            {statusLabels[status]}
           </div>
 
-        </section>
+          {status === "disconnected" ? (
+            <button
+              type="button"
+              className="ca-button ca-primary"
+              disabled={!isLoaded || !isSignedIn}
+              onClick={connectAssistant}
+            >
+              <AudioLines size={18} />
+              Connect assistant
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="ca-button ca-outline"
+              onClick={disconnect}
+            >
+              Disconnect
+            </button>
+          )}
+        </div>
 
+        {/* SAFETY NOTICE */}
 
-        {/* ==================================
-            ASSISTANT WORKSPACE
-        ================================== */}
+        <div className="ca-notice">
+          <ShieldCheck size={21} />
 
-        <section
-          className="workspace"
-          id="assistant"
-        >
+          <span>
+            Hackathon prototype. Use synthetic crop
+            information only. Do not provide private
+            farmer details.
+          </span>
+        </div>
 
-          <div className="section-title">
+        {error && (
+          <div className="ca-error" role="alert">
+            <CircleAlert size={21} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {escalation?.requires_escalation && (
+          <div className="ca-urgent" role="alert">
+            <CircleAlert size={26} />
 
             <div>
+              <strong>
+                Contact your local agriculture officer now.
+              </strong>
 
-              <div className="eyebrow">
-                01 / FIELD ASSISTANT
+              <p>
+                A prototype escalation rule matched.
+                Do not wait for the report to be complete.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* MAIN WORKSPACE */}
+
+        <div className="ca-grid">
+
+          {/* LEFT: VOICE ASSISTANT */}
+
+          <section className="ca-card">
+            <div className="ca-card-header">
+              <div>
+                <span className="ca-eyebrow">
+                  01 / VOICE INPUT
+                </span>
+
+                <h2>Voice assistant</h2>
               </div>
 
-              <h2>
-                Tell us what's happening
-              </h2>
-
+              <AudioLines size={24} />
             </div>
 
-
-            {/* DEMO AND LIVE MODE */}
-
-            <div
-              className="mode-switch"
-              aria-label="Application mode"
-            >
+            <div className="ca-microphone-panel">
+              <div
+                aria-hidden="true"
+                className={
+                  "ca-wave " +
+                  (status === "recording"
+                    ? "ca-wave-active"
+                    : "")
+                }
+              >
+                {Array.from(
+                  { length: 29 },
+                  (_, index) => (
+                    <span
+                      key={index}
+                      style={{
+                        height: `${
+                          8 +
+                          Math.abs(
+                            Math.sin(index * 1.35) *
+                            Math.cos(index * 0.28)
+                          ) * 44
+                        }px`,
+                        animationDelay:
+                          `${index * 35}ms`,
+                      }}
+                    />
+                  )
+                )}
+              </div>
 
               <button
                 type="button"
-
                 className={
-                  mode === 'demo'
-                    ? 'selected'
-                    : ''
+                  "ca-mic " +
+                  (status === "recording"
+                    ? "ca-recording"
+                    : "")
                 }
+                disabled={
+                  confirmed ||
+                  !["ready", "recording"].includes(status)
+                }
+                onClick={
+                  status === "recording"
+                    ? () => stopRecording()
+                    : startRecording
+                }
+                aria-label={
+                  status === "recording"
+                    ? "Stop recording"
+                    : "Start recording"
+                }
+              >
+                {status === "recording" ? (
+                  <Square
+                    size={27}
+                    fill="currentColor"
+                  />
+                ) : (
+                  <Mic size={34} />
+                )}
+              </button>
 
-                aria-pressed={mode === 'demo'}
+              <h3>
+                {confirmed
+                  ? "Report confirmed"
+                  : status === "recording"
+                    ? "Listening to you..."
+                    : status === "processing"
+                      ? "Preparing your report..."
+                      : status === "preparing"
+                        ? "Preparing microphone..."
+                        : connected
+                          ? "Tap to speak"
+                          : "Connect to get started"}
+              </h3>
 
-                disabled={busy}
+              <p>
+                {status === "recording"
+                  ? "Tap again to finish recording."
+                  : "Speak naturally for up to 28 seconds."}
+              </p>
 
-                onClick={() =>
-                  reset(
-                    'demo',
-                    EXAMPLES[language]
-                      ? language
-                      : 'en'
+              {["preparing", "recording"].includes(
+                status
+              ) && (
+                <button
+                  type="button"
+                  className="ca-button ca-outline"
+                  onClick={cancelRecording}
+                >
+                  Cancel recording
+                </button>
+              )}
+            </div>
+
+            {/* CONVERSATION */}
+
+            <div className="ca-conversation-heading">
+              <h3>Conversation</h3>
+
+              <span>
+                {messages.length} messages
+              </span>
+            </div>
+
+            <div
+              className="ca-messages"
+              ref={messagesRef}
+              role="log"
+              aria-live="polite"
+            >
+              {messages.length === 0 && (
+                <div className="ca-empty">
+                  <AudioLines size={30} />
+
+                  <p>
+                    Your conversation and assistant
+                    responses will appear here.
+                  </p>
+                </div>
+              )}
+
+              {messages.map((message, index) => (
+                <div
+                  key={index}
+                  className={
+                    "ca-message " +
+                    (
+                      message.role === "farmer"
+                        ? "ca-farmer"
+                        : "ca-assistant"
+                    )
+                  }
+                >
+                  <small>
+                    {message.role === "farmer"
+                      ? "You"
+                      : "Aethrix"}
+                  </small>
+
+                  <p>{message.text}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* TEXT FALLBACK */}
+
+            <form
+              className="ca-text-form"
+              onSubmit={sendText}
+            >
+              <input
+                type="text"
+                placeholder="Or type your crop concern..."
+                aria-label="Crop concern or correction"
+                value={text}
+                maxLength={3000}
+                disabled={
+                  status !== "ready" || confirmed
+                }
+                onChange={(event) => {
+                  setText(event.target.value);
+                }}
+              />
+
+              <button
+                type="submit"
+                className="ca-send"
+                aria-label="Send message"
+                disabled={
+                  status !== "ready" ||
+                  confirmed ||
+                  !text.trim()
+                }
+              >
+                <Send size={19} />
+              </button>
+            </form>
+
+            {/* AI SPEECH PLAYBACK */}
+
+            {audioUrl && (
+              <div className="ca-audio">
+                <span>
+                  <Volume2 size={18} />
+                  Assistant voice response
+                </span>
+
+                <audio
+                  ref={audioPlayerRef}
+                  src={audioUrl}
+                  controls
+                  preload="auto"
+                  aria-label="Assistant voice response"
+                  onPlaying={() => setAudioNotice("")}
+                  onError={() => {
+                    setAudioNotice(
+                      "Voice audio could not be played. Read the assistant response."
+                    );
+                  }}
+                />
+              </div>
+            )}
+
+            {audioNotice && (
+              <p className="ca-helper">
+                {audioNotice}
+              </p>
+            )}
+          </section>
+
+          {/* RIGHT: STRUCTURED REPORT */}
+
+          <section className="ca-card">
+            <div className="ca-card-header">
+              <div>
+                <span className="ca-eyebrow">
+                  02 / STRUCTURED DATA
+                </span>
+
+                <h2>Crop-health report</h2>
+              </div>
+
+              <span
+                className={
+                  "ca-status " +
+                  (
+                    confirmed
+                      ? "ca-confirmed"
+                      : ""
                   )
                 }
               >
-                Synthetic demo
-              </button>
+                {confirmed ? (
+                  <CheckCircle2 size={15} />
+                ) : (
+                  <ClipboardList size={15} />
+                )}
 
-              <button
-                type="button"
-
-                className={
-                  mode === 'live'
-                    ? 'selected'
-                    : ''
-                }
-
-                aria-pressed={mode === 'live'}
-
-                disabled={busy}
-
-                onClick={() => reset('live')}
-              >
-                Live voice
-              </button>
-
+                {confirmed ? "Confirmed" : "Draft"}
+              </span>
             </div>
 
-          </div>
+            {/* REPORT PROGRESS */}
 
-
-          {/* PRIVACY NOTICE */}
-
-          <div className="notice">
-
-            <ShieldCheck size={20} />
-
-            <span>
-              {mode === 'demo'
-
-                ? 'Synthetic demo: sample conversations and preset crop report data. Browser read-back is not Gnani TTS.'
-
-                : 'Live mode: use synthetic test data only. Audio is sent to the configured backend. Do not speak private information.'
-              }
-            </span>
-
-          </div>
-
-
-          {/* IMMEDIATE OUTBREAK WARNING */}
-
-          {report.escalation_required === true && (
+            <div className="ca-progress-heading">
+              <span>Report completeness</span>
+              <strong>{progress}%</strong>
+            </div>
 
             <div
-              className="escalation urgent immediate-alert"
-              role="alert"
+              className="ca-progress"
+              role="progressbar"
+              aria-label="Report completeness"
+              aria-valuemin={0}
+              aria-valuemax={6}
+              aria-valuenow={completedFields}
             >
-
-              <CircleAlert size={24} />
-
-              <div>
-
-                <h4>
-                  Contact your local agriculture
-                  officer now
-                </h4>
-
-                <p>
-                  An outbreak warning sign has
-                  been reported. Do not wait for
-                  the report to be complete.
-                </p>
-
-              </div>
-
+              <div
+                style={{ width: `${progress}%` }}
+              />
             </div>
 
-          )}
+            <p className="ca-helper">
+              {completedFields} of 6 fields completed
+            </p>
 
+            {/* SIX REPORT FIELDS */}
 
-          <div className="workspace-grid">
+            <div className="ca-fields">
+              {FIELDS.map(([key, label]) => (
+                <div
+                  className={
+                    "ca-field " +
+                    (
+                      nextField === key
+                        ? "ca-field-next"
+                        : ""
+                    )
+                  }
+                  key={key}
+                >
+                  <span>{label}</span>
 
-
-            {/* ==============================
-                VOICE INPUT CARD
-            ============================== */}
-
-            <section className="voice-card">
-
-              <div className="card-head">
-
-                <div>
-
-                  <span className="eyebrow">
-                    VOICE INPUT
-                  </span>
-
-                  <h3>
-                    Crop conversation
-                  </h3>
-
-                </div>
-
-
-                {/* LANGUAGE SELECTION */}
-
-                <label className="language">
-
-                  <Globe2 size={17} />
-
-                  <select
-                    aria-label="Spoken language"
-
-                    value={language}
-
-                    disabled={busy}
-
-                    onChange={event =>
-                      reset(
-                        mode,
-                        event.target.value
-                      )
+                  <strong
+                    className={
+                      report[key]
+                        ? ""
+                        : "ca-missing"
                     }
                   >
-
-                    {LANGUAGES.filter(
-                      ([code]) =>
-                        mode === 'live' ||
-                        EXAMPLES[code]
-                    ).map(([code, name]) => (
-
-                      <option
-                        key={code}
-                        value={code}
-                        lang={code}
-                      >
-                        {name}
-                      </option>
-
-                    ))}
-
-                  </select>
-
-                  <ChevronDown size={14} />
-
-                </label>
-
-              </div>
-
-
-              {/* MICROPHONE AREA */}
-
-              <div className="mic-area">
-
-                {/* DECORATIVE WAVEFORM */}
-
-                <div
-                  className={`wave ${
-                    status === 'recording'
-                      ? 'active'
-                      : ''
-                  }`}
-
-                  aria-hidden="true"
-                >
-
-                  {Array.from(
-                    { length: 25 },
-
-                    (_, index) => (
-
-                      <span
-                        key={index}
-
-                        style={{
-                          height: `${
-                            10 +
-                            Math.abs(
-                              Math.sin(index * 1.32) *
-                              Math.cos(index * 0.31)
-                            ) * 45
-                          }px`
-                        }}
-                      />
-
-                    )
-                  )}
-
+                    {report[key] || "Not provided"}
+                  </strong>
                 </div>
+              ))}
+            </div>
 
+            {/* ESCALATION RESULT */}
 
-                {/* PUSH-TO-TALK BUTTON */}
-
-                <button
-                  type="button"
-
-                  className={`mic-button ${
-                    status === 'recording'
-                      ? 'recording'
-                      : ''
-                  }`}
-
-                  disabled={
-                    mode === 'demo' ||
-                    status === 'connecting' ||
-                    status === 'processing' ||
-                    confirmed ||
-                    !VOICE_URL
-                  }
-
-                  onClick={
-                    status === 'recording'
-                      ? finish
-                      : start
-                  }
-
-                  aria-label={
-                    status === 'recording'
-                      ? 'Stop recording'
-                      : 'Start recording'
-                  }
-                >
-
-                  {status === 'recording'
-
-                    ? <Square
-                        size={29}
-                        fill="currentColor"
-                      />
-
-                    : <Mic size={34} />
-                  }
-
-                </button>
-
-
-                {/* RECORDING STATUS */}
-
-                <strong
-                  role="status"
-                  aria-live="polite"
-                >
-
-                  {status === 'recording'
-
-                    ? 'Listening — tap to finish'
-
-                    : status === 'connecting'
-
-                    ? 'Connecting microphone…'
-
-                    : status === 'processing'
-
-                    ? 'Preparing report…'
-
-                    : mode === 'demo'
-
-                    ? 'Try a sample conversation'
-
-                    : confirmed
-
-                    ? 'Report confirmed'
-
-                    : 'Tap to speak'
-                  }
-
-                </strong>
-
-                <p>
-
-                  {mode === 'demo'
-
-                    ? 'No microphone or external API is needed for this demonstration.'
-
-                    : !VOICE_URL
-
-                    ? 'Live voice backend is not configured yet.'
-
-                    : 'Speak naturally. Each turn can last up to 60 seconds.'
-                  }
-
-                </p>
-
-
-                {/* SYNTHETIC CONVERSATION */}
-
-                {mode === 'demo' && (
-
-                  <button
-                    type="button"
-
-                    className="primary"
-
-                    disabled={step === 3}
-
-                    onClick={demoTurn}
-                  >
-
-                    {[
-                      'Load sample description',
-                      'Simulate voice correction',
-                      'Simulate voice confirmation',
-                      'Demo complete'
-                    ][step]}
-
-                    <ArrowRight size={16} />
-
-                  </button>
-
-                )}
-
-
-                {/* CANCEL RECORDING */}
-
-                {busy && (
-
-                  <button
-                    type="button"
-
-                    className="secondary"
-
-                    onClick={cancelTurn}
-                  >
-                    Cancel turn
-                  </button>
-
-                )}
-
-              </div>
-
-
-              {/* ERROR MESSAGE */}
-
-              {error && (
-
-                <div
-                  className="error"
-                  role="alert"
-                >
-
-                  <CircleAlert size={18} />
-
-                  {error}
-
-                </div>
-
+            <div
+              className={
+                "ca-escalation " +
+                (
+                  escalation?.requires_escalation
+                    ? "ca-escalation-danger"
+                    : ""
+                )
+              }
+              role="status"
+            >
+              {escalation?.requires_escalation ? (
+                <CircleAlert size={23} />
+              ) : (
+                <ShieldCheck size={23} />
               )}
 
-
-              {/* CONVERSATION HEADER */}
-
-              <div className="conversation-head">
-
-                <h3>
-                  Conversation
-                </h3>
-
-                <button
-                  type="button"
-
-                  className="text-button"
-
-                  onClick={() => reset()}
-                >
-                  <RotateCcw size={15} />
-
-                  New report
-                </button>
-
-              </div>
-
-
-              {/* TRANSCRIPT AND MESSAGES */}
-
-              <div
-                ref={messagesContainer}
-
-                className="messages"
-
-                role="log"
-
-                aria-live="polite"
-              >
-
-                {!messages.length && !partial && (
-
-                  <p className="empty">
-                    Your transcript and assistant
-                    replies will appear here.
-                  </p>
-
-                )}
-
-
-                {messages.map((message, index) => (
-
-                  <div
-                    key={index}
-
-                    className={`message ${message.role}`}
-                  >
-
-                    <small>
-
-                      {message.role === 'farmer'
-                        ? 'Farmer'
-                        : 'Aethrix'}
-
-                    </small>
-
-                    <p lang={message.language}>
-                      {message.text}
-                    </p>
-
-                  </div>
-
-                ))}
-
-
-                {/* LIVE PARTIAL TRANSCRIPT */}
-
-                {partial && (
-
-                  <div className="message farmer">
-
-                    <small>
-                      Partial transcript
-                    </small>
-
-                    <p lang={language}>
-                      {partial}
-                    </p>
-
-                  </div>
-
-                )}
-
-              </div>
-
-
-              {/* READ-BACK CONTROL */}
-
-              <button
-                type="button"
-
-                className="secondary full"
-
-                disabled={
-                  !lastReply ||
-                  busy
-                }
-
-                onClick={readBack}
-              >
-
-                <Volume2 size={18} />
-
-                {mode === 'demo'
-
-                  ? 'Read back (browser preview)'
-
-                  : 'Play assistant voice'
-                }
-
-              </button>
-
-            </section>
-
-
-            {/* ==============================
-                STRUCTURED REPORT CARD
-            ============================== */}
-
-            <section
-              className="report-card"
-              id="report"
-            >
-
-              <div className="card-head">
-
-                <div>
-
-                  <span className="eyebrow">
-                    02 / STRUCTURED DATA
-                  </span>
-
-                  <h3>
-                    Crop-health report
-                  </h3>
-
-                </div>
-
-
-                {/* REPORT STATUS */}
-
-                <span
-                  className={`status ${
-                    confirmed
-                      ? 'confirmed'
-                      : ''
-                  }`}
-                >
-
-                  {confirmed
-
-                    ? <Check size={14} />
-
-                    : <ClipboardList size={14} />
-                  }
-
-                  {confirmed
-                    ? 'Confirmed'
-                    : 'Draft'}
-
-                </span>
-
-              </div>
-
-
-              {/* REPORT COMPLETENESS */}
-
-              <div className="progress-label">
-
-                <span>
-                  Report completeness
-                </span>
-
+              <div>
                 <strong>
-                  {completedFields} of 6 fields
+                  {escalation?.requires_escalation
+                    ? "Urgent attention required"
+                    : escalation
+                      ? "No escalation rule matched"
+                      : "Escalation not assessed"}
                 </strong>
 
-              </div>
-
-              <div
-                className="progress"
-
-                role="progressbar"
-
-                aria-label="Report completeness"
-
-                aria-valuenow={completedFields}
-
-                aria-valuemin={0}
-
-                aria-valuemax={6}
-              >
-
-                <div
-                  style={{
-                    width:
-                      `${completedFields / 6 * 100}%`
-                  }}
-                />
-
-              </div>
-
-
-              {/* SIX REQUIRED REPORT FIELDS */}
-
-              <dl className="fields">
-
-                {FIELDS.map(([key, label]) => (
-
-                  <div key={key}>
-
-                    <dt>
-                      {label}
-                    </dt>
-
-                    <dd
-                      className={
-                        present(report[key])
-                          ? 'filled'
-                          : 'missing'
-                      }
-                    >
-                      {display(report[key])}
-                    </dd>
-
-                  </div>
-
-                ))}
-
-              </dl>
-
-
-              {/* OUTBREAK ESCALATION STATUS */}
-
-              <div
-                className={`escalation ${
-                  report.escalation_required === true
-                    ? 'urgent'
-                    : ''
-                }`}
-
-                role="status"
-              >
-
-                <CircleAlert size={24} />
-
-                <div>
-
-                  <h4>
-
-                    {report.escalation_required === true
-
-                      ? 'Contact agriculture officer now'
-
-                      : report.escalation_required === false
-
-                      ? 'No escalation trigger reported'
-
-                      : 'Escalation not assessed'
-                    }
-
-                  </h4>
-
-                  <p>
-
-                    {report.escalation_required === true
-
-                      ? 'An outbreak warning sign has been reported. Contact your local agriculture officer immediately.'
-
-                      : report.escalation_required === false
-
-                      ? 'This does not establish that the crop is healthy. Seek local expert assistance if concerned.'
-
-                      : 'Describe the crop symptoms to check for warning signs.'
-                    }
-
-                  </p>
-
-
-                  {report.escalation_reasons.length > 0 && (
-
-                    <ul>
-
-                      {report.escalation_reasons.map(
-                        (reason, index) => (
-
-                          <li key={index}>
-                            {reason}
-                          </li>
-
-                        )
-                      )}
-
-                    </ul>
-
-                  )}
-
-                </div>
-
-              </div>
-
-
-              {/* REPORT CONFIRMATION GUIDANCE */}
-
-              <p className="hint">
-
-                {confirmed
-
-                  ? 'Report confirmed in this session. Export a copy if needed.'
-
-                  : 'Listen to the read-back and correct any missing or incorrect field by voice before confirming.'
-                }
-
-              </p>
-
-
-              {/* DOWNLOAD REPORT */}
-
-              <button
-                type="button"
-
-                className="secondary full"
-
-                disabled={
-                  !confirmed ||
-                  busy
-                }
-
-                onClick={downloadReport}
-              >
-
-                <ArrowDownToLine size={18} />
-
-                Export report JSON
-
-              </button>
-
-
-              {/* AGRICULTURAL SAFETY NOTICE */}
-
-              <p className="fine-print">
-
-                No pesticide or treatment advice.
-
-                Aethrix supports crop-health
-                reporting and agriculture officer
-                referral, not disease diagnosis.
-
-              </p>
-
-            </section>
-
-          </div>
-
-        </section>
-
-
-        {/* ==================================
-            HOW IT WORKS
-        ================================== */}
-
-        <section className="how">
-
-          <div className="eyebrow">
-            HOW IT WORKS
-          </div>
-
-          <h2>
-            From field to report in three steps.
-          </h2>
-
-          <div className="steps">
-
-            {[
-              [
-                '01',
-                'Speak naturally',
-                'Describe the crop, sowing date, growth stage, symptoms, affected area and duration.'
-              ],
-
-              [
-                '02',
-                'Review & correct',
-                'Listen to the structured report and correct missing or incorrect details through voice.'
-              ],
-
-              [
-                '03',
-                'Take the next step',
-                'Confirm the report and follow any agriculture officer referral.'
-              ]
-            ].map(([number, heading, text]) => (
-
-              <article key={number}>
-
-                <span>
-                  {number}
-                </span>
-
-                <h3>
-                  {heading}
-                </h3>
-
                 <p>
-                  {text}
+                  {escalation?.requires_escalation
+                    ? "Contact your local agriculture officer now."
+                    : escalation
+                      ? "This does not establish that your crop is healthy."
+                      : "Describe the crop symptoms to check for warning signs."}
                 </p>
 
-              </article>
+                {escalation?.reasons?.length > 0 && (
+                  <ul>
+                    {escalation.reasons.map(
+                      (reason, index) => (
+                        <li key={index}>
+                          {reason}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                )}
+              </div>
+            </div>
 
-            ))}
+            {/* CONFIRMATION */}
 
-          </div>
+            <div className="ca-confirmation">
+              <h3>Review your report</h3>
 
-        </section>
+              <p>
+                {confirmed
+                  ? "Your report is confirmed. You can export a copy."
+                  : completedFields === 6
+                    ? "Review the details and confirm or correct them using voice or text."
+                    : "Provide the missing details to complete your crop-health report."}
+              </p>
+            </div>
 
-      </main>
+            {confirmed && historyNotice && (
+              <div className="ca-confirmation" role="status">
+                <p>{historyNotice}</p>
+                {historySaved && <Link to="/dashboard?view=reports" className="ca-button ca-outline">View Crop Reports</Link>}
+              </div>
+            )}
 
+            <div className="ca-export-section">
+              <h3>Export crop report</h3>
+              <div className="ca-export-options" aria-label="Report download formats">
+                {[["pdf", "PDF"], ["txt", "TXT"], ["csv", "CSV"]].map(([format, label]) => (
+                  <button
+                    key={format}
+                    type="button"
+                    className={`ca-button ${format === "pdf" ? "ca-primary" : "ca-outline"}`}
+                    disabled={!confirmed || completedFields !== FIELDS.length || exporting}
+                    onClick={() => exportReport(format)}
+                    aria-label={`Download crop report as ${label}`}
+                  >
+                    <ArrowDownToLine size={16} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="ca-helper" role="status">
+                {exporting ? "Preparing download..." : confirmed ? "Choose PDF, plain text or CSV." : "Complete and confirm the report to enable downloads."}
+              </p>
+              {exportError && <p className="ca-export-error" role="alert">{exportError}</p>}
+            </div>
 
-      {/* ==================================
-          FOOTER
-      ================================== */}
+            <p className="ca-disclaimer">
+              Reporting and referral only. No diagnosis,
+              pesticide or treatment advice. Confirmed synthetic reports are saved in this browser only.
+              Server database storage is pending integration.
+            </p>
+          </section>
+        </div>
 
-      <footer>
-
-        <span>
-          AETHRIX · Hack Odisha 6.0 · PS1 Agriculture
-        </span>
-
-        <span>
-          Prototype · Synthetic test data only
-        </span>
-
-      </footer>
-
+        {!embedded && (
+          <footer className="ca-footer">
+            <span>AETHRIX · Hack Odisha 6.0</span>
+            <span>PS1 Agriculture · Voice for the Field</span>
+          </footer>
+        )}
+      </div>
     </div>
   );
 }
 
-export default CropAssistant;
+// ==========================================
+// COMPONENT-SCOPED CSS
+// ==========================================
+
+const STYLES = `
+.ca-page {
+  --ca-green: #204b36;
+  --ca-dark: #173c2c;
+  --ca-muted: #68766b;
+  --ca-line: #dce2d7;
+  min-height: 100vh;
+  background: #f7f6f0;
+  color: #263e30;
+  font-family: inherit;
+}
+
+.ca-page * {
+  box-sizing: border-box;
+}
+
+.ca-header {
+  min-height: 82px;
+  padding: 16px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: #fffefa;
+  border-bottom: 1px solid var(--ca-line);
+}
+
+.ca-back,
+.ca-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ca-green);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.ca-brand {
+  font-size: 23px;
+  letter-spacing: 2px;
+}
+
+.ca-brand small {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--ca-muted);
+}
+
+.ca-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  border-radius: 12px;
+  background: var(--ca-green);
+  color: white;
+}
+
+.ca-container {
+  max-width: 1440px;
+  margin: auto;
+  padding: 38px 5% 0;
+}
+
+.ca-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.ca-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #55765b;
+  font-size: 11px;
+  letter-spacing: 1.8px;
+  font-weight: 750;
+}
+
+.ca-page .ca-heading-title {
+  margin: 10px 0 12px;
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.15;
+  font-family: Georgia, serif;
+  font-weight: 500;
+  color: var(--ca-dark);
+}
+
+.ca-heading p {
+  color: var(--ca-muted);
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.ca-button {
+  border: 1px solid var(--ca-line);
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 11px 17px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.ca-primary {
+  background: var(--ca-green);
+  color: white;
+  border-color: var(--ca-green);
+}
+
+.ca-primary:hover:not(:disabled) {
+  background: var(--ca-dark);
+}
+
+.ca-outline {
+  background: #fffefa;
+  color: var(--ca-green);
+}
+
+.ca-outline:hover:not(:disabled) {
+  background: #edf1e7;
+}
+
+.ca-page button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.ca-page button:focus-visible,
+.ca-page a:focus-visible,
+.ca-page input:focus-visible,
+.ca-page select:focus-visible {
+  outline: 3px solid #91ad83;
+  outline-offset: 3px;
+}
+
+.ca-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  background: #fffefa;
+  border: 1px solid var(--ca-line);
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+
+.ca-language {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--ca-line);
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ca-green);
+}
+
+.ca-language select {
+  background: transparent;
+  color: var(--ca-green);
+  border: none;
+  min-height: 42px;
+  font-size: 14px;
+  padding: 8px;
+}
+
+.ca-connection {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ca-muted);
+  font-size: 13px;
+}
+
+.ca-online {
+  color: #327446;
+}
+
+.ca-notice,
+.ca-error,
+.ca-urgent {
+  padding: 14px 17px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.ca-notice {
+  background: #eaf0e3;
+  border: 1px solid #dce6d5;
+  color: #466448;
+}
+
+.ca-error,
+.ca-urgent {
+  background: #fff0e9;
+  border: 1px solid #edc7b8;
+  color: #a13927;
+}
+
+.ca-notice svg,
+.ca-error svg,
+.ca-urgent svg,
+.ca-escalation svg {
+  flex-shrink: 0;
+}
+
+.ca-urgent p {
+  margin: 5px 0 0;
+}
+
+.ca-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.ca-card {
+  min-width: 0;
+  background: #fffefa;
+  border: 1px solid var(--ca-line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 5px 24px #234b3507;
+}
+
+.ca-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  color: var(--ca-green);
+}
+
+.ca-card-header h2 {
+  font-family: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -.6px;
+  margin: 7px 0 0;
+  color: var(--ca-dark);
+}
+
+.ca-microphone-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: #f0f3e9;
+  border: 1px solid #e1e7da;
+  border-radius: 13px;
+  padding: 23px 15px;
+  text-align: center;
+}
+
+.ca-wave {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 56px;
+  overflow: hidden;
+}
+
+.ca-wave span {
+  width: 4px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #8cab82;
+}
+
+.ca-wave-active span {
+  animation: ca-pulse .65s ease-in-out infinite alternate;
+}
+
+@keyframes ca-pulse {
+  from { transform: scaleY(.35); }
+  to { transform: scaleY(1); }
+}
+
+.ca-mic {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: none;
+  border-radius: 50%;
+  background: var(--ca-green);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 0 0 8px #dce8d5;
+  margin: 8px;
+}
+
+.ca-recording {
+  background: #b34337;
+  box-shadow: 0 0 0 8px #f2d8ce;
+}
+
+.ca-page h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.ca-microphone-panel p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ca-muted);
+  line-height: 1.6;
+}
+
+.ca-conversation-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 25px 0 12px;
+}
+
+.ca-conversation-heading span {
+  color: var(--ca-muted);
+  font-size: 11px;
+}
+
+.ca-messages {
+  height: 270px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--ca-line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fafbf6;
+}
+
+.ca-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--ca-muted);
+  text-align: center;
+  font-size: 13px;
+  padding: 16px;
+}
+
+.ca-message {
+  max-width: 91%;
+  padding: 12px 14px;
+  border-radius: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ca-message small {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.ca-message p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.ca-farmer {
+  align-self: flex-end;
+  background: var(--ca-green);
+  color: white;
+}
+
+.ca-assistant {
+  align-self: flex-start;
+  background: #e8ede2;
+  color: #304c36;
+}
+
+.ca-text-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ca-text-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 12px;
+  font: inherit;
+  font-size: 13px;
+  color: #263e30;
+  border: 1px solid var(--ca-line);
+  border-radius: 9px;
+  background: white;
+}
+
+.ca-send {
+  width: 47px;
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ca-green);
+  color: white;
+  cursor: pointer;
+}
+
+.ca-audio {
+  margin-top: 18px;
+}
+
+.ca-audio span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ca-green);
+  margin-bottom: 10px;
+}
+
+.ca-audio audio {
+  width: 100%;
+}
+
+.ca-status {
+  background: #efeee6;
+  color: #737263;
+  border-radius: 20px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ca-confirmed {
+  color: #276642;
+  background: #e4f0e2;
+}
+
+.ca-progress-heading {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.ca-progress {
+  height: 8px;
+  background: #e6eadf;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.ca-progress > div {
+  height: 100%;
+  background: #467b4b;
+  border-radius: 20px;
+  transition: width .25s ease;
+}
+
+.ca-helper {
+  font-size: 12px;
+  color: var(--ca-muted);
+  margin: 9px 0;
+}
+
+.ca-fields {
+  margin: 21px 0;
+}
+
+.ca-field {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 9px;
+  border-bottom: 1px solid #e8ebe2;
+  font-size: 13px;
+}
+
+.ca-field > span {
+  color: var(--ca-muted);
+}
+
+.ca-field strong {
+  text-align: right;
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.ca-field-next {
+  background: #f3f4e7;
+  border-radius: 5px;
+}
+
+.ca-missing {
+  color: #929b8e;
+  font-weight: 400 !important;
+}
+
+.ca-escalation {
+  display: flex;
+  gap: 11px;
+  padding: 16px;
+  background: #edf1e8;
+  border: 1px solid #dce6d5;
+  border-radius: 10px;
+  color: #426448;
+}
+
+.ca-escalation-danger {
+  background: #fff0e9;
+  border-color: #efcabc;
+  color: #a13927;
+}
+
+.ca-escalation strong {
+  font-size: 14px;
+}
+
+.ca-escalation p,
+.ca-escalation li {
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.ca-escalation p {
+  margin: 6px 0 0;
+}
+
+.ca-escalation ul {
+  padding-left: 17px;
+  margin-bottom: 0;
+}
+
+.ca-confirmation {
+  margin: 24px 0 18px;
+}
+
+.ca-confirmation p,
+.ca-disclaimer {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ca-muted);
+}
+
+.ca-full {
+  width: 100%;
+}
+
+.ca-export-section h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--ca-dark);
+}
+
+.ca-export-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ca-export-options .ca-button {
+  min-width: 0;
+  padding: 10px 5px;
+  gap: 5px;
+}
+
+.ca-export-options svg {
+  flex-shrink: 0;
+}
+
+.ca-export-error {
+  font-size: 13px;
+  color: #a13927;
+}
+
+@media (max-width: 360px) {
+  .ca-export-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ca-disclaimer {
+  font-size: 11px;
+  margin-top: 16px;
+}
+
+.ca-footer {
+  border-top: 1px solid var(--ca-line);
+  margin-top: 32px;
+  padding: 20px 0;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--ca-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .ca-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ca-container {
+    padding: 28px 4% 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .ca-header {
+    padding: 13px 4%;
+    gap: 10px;
+  }
+
+  .ca-brand {
+    font-size: 16px;
+    letter-spacing: 1.5px;
+  }
+
+  .ca-brand-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .ca-brand small {
+    font-size: 7px;
+  }
+
+  .ca-back span {
+    display: none;
+  }
+
+  .ca-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ca-toolbar {
+    gap: 10px;
+  }
+
+  .ca-toolbar .ca-button {
+    width: 100%;
+  }
+
+  .ca-card {
+    padding: 17px;
+  }
+
+  .ca-card-header h2 {
+    font-size: 19px;
+  }
+
+  .ca-field {
+    font-size: 12px;
+  }
+
+  .ca-wave {
+    gap: 3px;
+  }
+
+  .ca-messages {
+    height: 230px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca-wave-active span {
+    animation: none;
+  }
+
+  .ca-progress > div {
+    transition: none;
+  }
+}
+
+/* Dashboard embedding: use the existing dashboard chrome. */
+.ca-page.ca-embedded {
+  min-height: 0;
+  min-width: 0;
+  background: transparent;
+  container-type: inline-size;
+}
+
+.ca-embedded .ca-container {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ca-embedded .ca-heading-title {
+  font-size: clamp(26px, 3.2vw, 40px);
+  margin: 8px 0 10px;
+}
+
+.ca-embedded .ca-card {
+  padding: clamp(15px, 2vw, 24px);
+}
+
+.ca-embedded .ca-card-header h2 {
+  margin: 7px 0 0;
+}
+
+.ca-embedded .ca-helper {
+  margin: 9px 0;
+}
+
+.ca-embedded .ca-disclaimer {
+  margin-top: 16px;
+}
+
+.ca-embedded .ca-confirmation p {
+  margin-top: 8px;
+}
+
+.ca-embedded .ca-escalation p,
+.ca-embedded .ca-urgent p {
+  margin-top: 6px;
+}
+
+@container (max-width: 790px) {
+  .ca-embedded .ca-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 510px) {
+  .ca-embedded .ca-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ca-embedded .ca-toolbar .ca-button {
+    width: 100%;
+  }
+  .ca-embedded .ca-wave {
+    gap: 3px;
+  }
+}
+`;

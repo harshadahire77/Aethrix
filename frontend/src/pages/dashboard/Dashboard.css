@@ -1,4 +1,3 @@
-
 /* ==========================================
    AETHRIX — PROFESSIONAL DASHBOARD
 ========================================== */
@@ -1450,3 +1449,15 @@
 /* ==========================================
    END OF DASHBOARD STYLES
 ========================================== */
+
+/* Embedded voice-reporting workspace */
+.db-shell .db-voice-workspace {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.db-shell .db-voice-workspace .ca-page.ca-embedded {
+  min-height: 0;
+  background: transparent;
+}
